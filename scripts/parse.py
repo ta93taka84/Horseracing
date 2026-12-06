@@ -66,8 +66,15 @@ def parse(path):
 
 
 if __name__ == "__main__":
+    # 既存の data/*.csv を土台に、キャッシュにある未取り込みのレースだけを追加する
     races, rows = [], []
+    if os.path.exists(os.path.join(DATA, "races.csv")):
+        races = list(csv.DictReader(open(os.path.join(DATA, "races.csv"))))
+        rows = list(csv.DictReader(open(os.path.join(DATA, "results.csv"))))
+    have = {r["race_id"] for r in races}
     for p in sorted(glob.glob(CACHE + "/*.html")):
+        if os.path.basename(p)[:12] in have:
+            continue
         try:
             a, b = parse(p)
         except Exception as e:

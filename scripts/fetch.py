@@ -66,7 +66,13 @@ if __name__ == "__main__":
         ids[d] = [r for r in race_ids(d) if int(r[4:6]) <= 10]  # JRA場コード01-10
         time.sleep(0.3)
     json.dump(dict(sorted(ids.items())), open(idx, "w"), indent=0)
-    allr = [r for v in ids.values() for r in v]
+    # data/results.csv に取り込み済みのレースは取り直さない（キャッシュが消えても差分だけ取得）
+    done_csv = set()
+    rp = os.path.join(DATA, "races.csv")
+    if os.path.exists(rp):
+        import csv as _csv
+        done_csv = {r["race_id"] for r in _csv.DictReader(open(rp))}
+    allr = [r for v in ids.values() for r in v if r not in done_csv]
     print(len(ids), "days", len(allr), "races", flush=True)
     done = 0
     with ThreadPoolExecutor(3) as ex:
