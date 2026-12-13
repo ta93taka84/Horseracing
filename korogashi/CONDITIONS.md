@@ -25,7 +25,7 @@ v3の根拠：確率65%以上の推奨馬は年1,944件、複勝率75.3%（前�
 3. 発走前の推奨馬の複勝オッズ下限が 1.2倍以上
 （障害戦は分析対象外のため除く）
 
-チェック：`python3 scripts/korogashi_check.py レースID`
+チェック：`python3 scripts/jra_scan.py`（当日一覧）／`python3 scripts/jra_scan.py --detail レースID`（12/13〜JRA公式サイト版。旧netkeiba版は scripts/korogashi_check.py）
 
 ## 根拠（v2：条件1・2を満たした推奨馬は 572件・複勝率79.9%〔前半80.6%／後半79.3%〕・的中時平均払戻1.13倍）
 
