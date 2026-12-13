@@ -60,6 +60,13 @@ def predict(rid, hist, base, coef):
     od, ts = odds(rid)
     e = e[e.umaban.isin(od)].copy()
     e["odds"] = e.umaban.map(lambda u: od[u][0]); e["pop"] = e.umaban.map(lambda u: od[u][1])
+    return score(race, e, hist, base, coef, ts)
+
+
+def score(race, e, hist, base, coef, ts=""):
+    """出走馬表 e（umaban, horse_id, horse, jockey, kinryo, odds, pop）に市場確率と補正を付けて表示する。
+    race には post, name, surface, dist, klass が必要。netkeiba版・JRA版の共通処理"""
+    e = e.copy()
     e["n"] = len(e); e["log_odds"] = np.log(e.odds)
     e["mkt_p"] = (1 / e.odds) / (1 / e.odds).sum()
     e["p_mkt"] = base.predict(e[BASE_FEATS])
@@ -79,7 +86,7 @@ def predict(rid, hist, base, coef):
     e = e.sort_values("p_adj", ascending=False).reset_index(drop=True)
     mkt_top3 = set(e.nlargest(3, "p_mkt").umaban); adj_top3 = set(e.head(3).umaban)
     e["チェック"] = np.where((e.補正.abs() >= FLAG) | (e.umaban.isin(mkt_top3 ^ adj_top3)), "★", "")
-    print(f"\n■ {rid} {race['post']}発走 {race['name']} {race['surface']}{race['dist']}m  オッズ時刻 {ts}")
+    print(f"\n■ {race['race_id']} {race['post']}発走 {race['name']} {race['surface']}{race['dist']}m  オッズ時刻 {ts}")
     out = e[["チェック", "umaban", "horse", "jockey", "odds", "pop", "p_mkt", "p_adj", "要因"]].copy()
     out[["p_mkt", "p_adj"]] = (out[["p_mkt", "p_adj"]] * 100).round(1)
     out.columns = ["★", "馬番", "馬名", "騎手", "単勝", "人気", "市場3着内%", "補正後%", "補正要因"]
