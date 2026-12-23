@@ -2,3 +2,5 @@ data/raw/
 __pycache__/
 data/*.log
 data/results.csv.gz
+data/scrape.done
+data/.scrape.lock
