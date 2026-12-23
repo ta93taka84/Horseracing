@@ -4,3 +4,4 @@ data/*.log
 data/results.csv.gz
 data/scrape.done
 data/.scrape.lock
+reports/*.log
