@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 exec 9>data/.scrape.lock
 flock -n 9 || { echo "already running"; exit 0; }
 LOG=data/scrape.log
+# 最後に、月ページ未掲載の直近開催分を取る
 # 新しい年を先に取る（有馬記念の予想用）→ 残りの期間
 for range in "2024-01 2026-12" "2022-01 2023-12"; do
   set -- $range
@@ -14,5 +15,6 @@ for range in "2024-01 2026-12" "2022-01 2023-12"; do
   done
   echo "[supervisor] $(date -u +%FT%TZ) range done $1..$2" >> "$LOG"
 done
+until python3 src/scrape_jra.py --recent >> "$LOG" 2>&1; do sleep 60; done
 date -u +%FT%TZ > data/scrape.done
 echo "[supervisor] all done" >> "$LOG"

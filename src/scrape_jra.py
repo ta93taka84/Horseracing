@@ -16,6 +16,7 @@ from pathlib import Path
 
 ENDPOINT = "https://www.jra.go.jp/JRADB/accessS.html"
 SEED_MONTH = "pw01skl10202508/E1"  # 任意の月ページ（ここから前後の月リンクをたどる）
+RECENT = "pw01sli00/AF"  # 最近のレース結果（直近開催の日ページへのリンク）
 RAW = Path(__file__).resolve().parent.parent / "data" / "raw"
 
 MONTH_RE = re.compile(r"pw01skl10(\d{6})/[A-F0-9]{2}")
@@ -83,7 +84,22 @@ def main():
     ap.add_argument("--from", dest="start", default="2022-01")
     ap.add_argument("--to", dest="end", default="2026-12")
     ap.add_argument("--interval", type=float, default=1.0)
+    ap.add_argument("--recent", action="store_true",
+                    help="月ページに未掲載の直近開催分を「最近のレース結果」ページ（毎回取り直す）からたどる")
     a = ap.parse_args()
+
+    if a.recent:
+        cache = RAW / (RECENT.replace("/", "_") + ".html.gz")
+        cache.unlink(missing_ok=True)  # 一覧は更新されるので毎回取り直す
+        days = sorted(set(DAY_RE.findall(fetch(RECENT, a.interval))))
+        n_race = 0
+        for dc in days:
+            for rc in sorted(set(RACE_RE.findall(fetch(dc, a.interval)))):
+                fetch(rc, a.interval)
+                n_race += 1
+        print(f"recent: days={len(days)} races={n_race}", flush=True)
+        print("done", flush=True)
+        return
 
     months = collect_months(a.start, a.end, a.interval)
     print(f"months: {len(months)} ({min(months)}..{max(months)})", flush=True)
