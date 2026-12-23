@@ -66,11 +66,12 @@ def collect_months(start: str, end: str, interval: float) -> dict:
             continue
         seen.add(c)
         ym = MONTH_RE.match(c).group(1)
-        if ym < start[:4] + start[5:7] or ym > end[:4] + end[5:7]:
-            # 範囲外でも年ジャンプ用に1回だけ見る（シード）以外は辿らない
-            if c != SEED_MONTH:
-                continue
-        else:
+        lo, hi = start[:4] + start[5:7], end[:4] + end[5:7]
+        seed_ym = MONTH_RE.match(SEED_MONTH).group(1)
+        # シードから対象期間までの途中の月はたどるだけ（記録しない）。それより外側はたどらない
+        if ym < min(lo, seed_ym) or ym > max(hi, seed_ym):
+            continue
+        if lo <= ym <= hi:
             found[ym] = c
         html = fetch(c, interval)
         for m in MONTH_RE.finditer(html):
