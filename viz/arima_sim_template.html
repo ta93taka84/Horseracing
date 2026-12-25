@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>有馬記念2026 レース展開シミュレーション</title>
+<meta name="claude:search" content="有馬記念（中山芝2500m）のレース展開を1頭ずつの動きで再現したシミュレーションの、最も典型的な1本を3Dで再生するページ。再生・一時停止・速度・視点を切り替えながら16頭の位置取りと直線の追い比べを見られ、下にシミュレーション全体の勝率と3連単の出現率を表で示す。競馬の3Dリプレイ、レースシミュレーター。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1e8,#0c2a20);--ink:light-dark(#102a20,#eef5ef);--sub:light-dark(#4b6158,#a9c2b5);--card:light-dark(#ffffff,#123628);--line:light-dark(#d9d3c2,#1f4a39);--acc:#ff6b4a;--turf:#1f6b45}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(26px,4.4vw,46px);font-weight:900}
+h2{font-size:clamp(20px,2.6vw,28px);font-weight:700;margin-bottom:12px}
+header{background:#0c2a20;color:#eef5ef;padding:18px 16px 14px}
+header .in,main{max-width:1240px;margin:0 auto}
+header p{margin:6px 0 0;color:#a9c2b5;font-size:15px}
+.stage{position:relative;background:#0c2a20;height:min(62vh,640px);min-height:380px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:12px;top:12px;background:rgba(8,28,20,.78);color:#fff;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.4}
+.hud b{font-size:26px;font-family:"Zen Kaku Gothic New",sans-serif;display:block}
+.order{position:absolute;right:10px;top:10px;bottom:10px;width:178px;background:rgba(8,28,20,.78);color:#fff;border-radius:10px;padding:8px;overflow:auto;font-size:13px}
+.order div{display:flex;gap:6px;align-items:center;padding:2px 0;transition:transform .2s}
+.order i{font-style:normal;width:22px;height:18px;border-radius:3px;display:inline-grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.order span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#123628;color:#eef5ef}
+.ctl button,.ctl select{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #2e6b52;background:#0c2a20;color:#eef5ef;cursor:pointer}
+.ctl button:focus-visible,.ctl select:focus-visible,.ctl input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ctl button.on{background:var(--acc);border-color:var(--acc);color:#1a0a05;font-weight:700}
+.ctl input[type=range]{flex:1 1 220px;accent-color:var(--acc);min-height:44px}
+.ctl .t{font-variant-numeric:tabular-nums;min-width:110px}
+main{padding:22px 16px 40px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.order{width:140px;font-size:12px}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+section.wide{grid-column:1/-1}
+.kpis{display:flex;flex-wrap:wrap;gap:14px 34px}
+.kpis div{font-size:14px;color:var(--sub)}.kpis b{display:block;font-size:30px;color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif}
+.res{display:grid;gap:4px}
+.res .r{display:grid;grid-template-columns:2.2em 2.2em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:15px}
+.res .r i{font-style:normal;height:22px;border-radius:4px;display:grid;place-items:center;font-weight:700;font-size:13px}
+.bars .r{display:grid;grid-template-columns:2.2em minmax(0,7.5em) minmax(0,1fr);gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.bar{height:20px;position:relative;background:color-mix(in srgb,var(--line) 60%,transparent);border-radius:4px;overflow:hidden}
+.bar s{position:absolute;inset:0 auto 0 0;background:var(--turf);text-decoration:none}
+.bar u{position:absolute;top:0;bottom:0;width:3px;background:var(--acc);text-decoration:none}
+.bar em{position:absolute;right:6px;top:0;font-style:normal;font-size:12px;line-height:20px}
+.note{font-size:13px;color:var(--sub);margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--sub);margin-bottom:8px}.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px;border-radius:2px;background:var(--turf)}.legend span.m::before{background:var(--acc);width:3px}
+@media (prefers-reduced-motion:reduce){.order div{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>有馬記念2026 展開シミュレーション</h1>
+<p id="sub">中山 芝2500m・16頭。シミュレーションで最も典型的だった1本を再生します</p>
+</div></header>
+<div class="stage">
+<canvas id="cv" aria-label="3Dのレース再生"></canvas>
+<div class="hud"><span id="phase">スタート前</span><b id="clock">0.0秒</b><span id="rem">残り 2500m</span></div>
+<div class="order" id="order" aria-live="off"></div>
+</div>
+<div class="ctl">
+<button id="play" class="on">再生</button>
+<select id="speed" aria-label="再生速度"><option value="1">等速</option><option value="2" selected>2倍速</option><option value="4">4倍速</option><option value="8">8倍速</option></select>
+<button data-cam="follow" class="cam on">追走</button><button data-cam="side" class="cam">真横</button><button data-cam="top" class="cam">俯瞰</button><button data-cam="free" class="cam">自由視点</button>
+<input id="seek" type="range" min="0" max="1000" value="0" aria-label="再生位置">
+<span class="t" id="tlabel">0.0 / 0.0秒</span>
+</div>
+<main>
+<section class="wide">
+<h2>シミュレーション全体の結果</h2>
+<div class="kpis" id="kpis"></div>
+<p class="note">各馬の能力・脚質・末脚・スタミナ・馬番を入力に、ペース、出遅れ、当日の調子、前が詰まったときの進路変更、コーナーで外を回るロスを乱数で再現しています。コース形状は近似です。予想の確率は、勝率が3連単モデルの予想に近づくよう調整しています。</p>
+</section>
+<section>
+<h2>この1本の着順</h2>
+<div class="res" id="res"></div>
+</section>
+<section>
+<h2>勝率：シミュレーションとモデル</h2>
+<div class="legend"><span>シミュレーション</span><span class="m">3連単モデル</span></div>
+<div class="bars" id="bars"></div>
+</section>
+<section>
+<h2>3着以内に入った割合</h2>
+<div class="bars" id="bars3"></div>
+</section>
+<section>
+<h2>よく出た3連単</h2>
+<table><thead><tr><th>順位</th><th>3連単</th><th>馬名</th><th class="n">出現率</th></tr></thead><tbody id="tri"></tbody></table>
+</section>
+</main>
+<script id="replay" type="application/json">/*REPLAY*/</script>
+<script id="summary" type="application/json">/*SUMMARY*/</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const RP = JSON.parse(document.getElementById('replay').textContent);
+const SM = JSON.parse(document.getElementById('summary').textContent);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = RP.course, R = C.R, L = C.straight, CURVE = Math.PI * R, P = 2 * CURVE + 2 * L, S0 = C.s0, RACE = C.race;
+// 枠の色（JRA: 1白 2黒 3赤 4青 5黄 6緑 7橙 8桃）
+const WAKU = [['#ffffff','#111'],['#1b1b1b','#fff'],['#e0262b','#fff'],['#1f5fd1','#fff'],['#f5d21b','#111'],['#1e9a4a','#fff'],['#f28a1a','#111'],['#f07fb0','#111']];
+const n = RP.horses.length;
+const wakuOf = um => { // 16頭: 1-2,3-4,...（8枠2頭ずつ）
+  const per = n <= 8 ? 1 : Math.ceil(n / 8), base = Math.floor(n / 8), extra = n % 8;
+  let u = 1; for (let w = 0; w < 8; w++) { const k = base + (w >= 8 - extra ? 1 : 0); if (um < u + k) return w; u += k; } return 7; };
+const names = Object.fromEntries(RP.horses.map(h => [h.umaban, h.name]));
+const chip = um => { const [bg, fg] = WAKU[wakuOf(um)]; return `<i style="background:${bg};color:${fg};border:1px solid #888">${um}</i>`; };
+
+// ---------- course geometry ----------
+function pos(d, lane) {
+  let u = d - S0; u = ((u % P) + P) % P;
+  const r = R + lane;
+  if (u < CURVE) { const f = -Math.PI / 2 - (u / CURVE) * Math.PI; return [-L / 2 + r * Math.cos(f), r * Math.sin(f)]; }
+  u -= CURVE;
+  if (u < L) return [-L / 2 + u, r];
+  u -= L;
+  if (u < CURVE) { const f = Math.PI / 2 - (u / CURVE) * Math.PI; return [L / 2 + r * Math.cos(f), r * Math.sin(f)]; }
+  u -= CURVE;
+  return [L / 2 - u, -r];
+}
+
+// ---------- three.js scene ----------
+const cv = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#9fc7e8');
+scene.fog = new THREE.Fog('#9fc7e8', 600, 1600);
+const cam = new THREE.PerspectiveCamera(45, 1, 0.5, 4000);
+const controls = new THREE.OrbitControls(cam, cv);
+controls.enableDamping = true; controls.enabled = false;
+scene.add(new THREE.HemisphereLight('#ffffff', '#4a7a3a', 0.85));
+const sun = new THREE.DirectionalLight('#fff6e0', 0.8); sun.position.set(-300, 400, 200); scene.add(sun);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({color: '#4f8a3c'}));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; scene.add(ground);
+function ribbon(off0, off1, color, y) {
+  const pts = [], idx = [], N = 400;
+  for (let i = 0; i <= N; i++) { const d = S0 + (i / N) * P; const a = pos(d, off0), b = pos(d, off1); pts.push(a[0], y, a[1], b[0], y, b[1]); if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({color, side: THREE.DoubleSide})); scene.add(m); return m;
+}
+ribbon(-1, 26, '#3f9a4e', 0.01);      // 芝コース
+ribbon(-60, -1, '#5c9447', 0.005);    // 内馬場
+for (let k = 0; k < 6; k++) ribbon(1 + 4 * k, 1.15 + 4 * k, '#4aa65a', 0.02); // 芝の刈り目
+function rail(off, color) {
+  const pts = [];
+  for (let i = 0; i <= 600; i++) { const p = pos(S0 + i / 600 * P, off); pts.push(new THREE.Vector3(p[0], 1.0, p[1])); }
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 600, 0.12, 6, true), new THREE.MeshLambertMaterial({color}));
+  scene.add(tube);
+}
+rail(-0.3, '#ffffff'); rail(26.3, '#ffffff');
+// スタンド（ホームストレッチの外）
+const stand = new THREE.Mesh(new THREE.BoxGeometry(L * 0.9, 22, 28), new THREE.MeshLambertMaterial({color: '#d9d4c7'}));
+stand.position.set(0, 11, R + 26 + 30); scene.add(stand);
+const roof = new THREE.Mesh(new THREE.BoxGeometry(L * 0.92, 2, 34), new THREE.MeshLambertMaterial({color: '#2b5a8a'}));
+roof.position.set(0, 23, R + 26 + 28); scene.add(roof);
+// ゴール板
+const fin = pos(RACE, 0);
+const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), new THREE.MeshLambertMaterial({color: '#ffffff'}));
+post.position.set(fin[0], 3, fin[1] - 1.5); scene.add(post);
+const board = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.3, 24), new THREE.MeshLambertMaterial({color: '#e0262b'}));
+board.rotation.x = Math.PI / 2; board.position.set(fin[0], 6.5, fin[1] - 1.5); scene.add(board);
+const fl = pos(RACE, 13);
+const finLine = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 27), new THREE.MeshBasicMaterial({color: '#ffffff'}));
+finLine.rotation.x = -Math.PI / 2; finLine.position.set(fl[0], 0.03, fl[1]); scene.add(finLine);
+// 残り距離の標識
+[1000, 800, 600, 400, 200].forEach(m => { const p = pos(RACE - m, 27.5); const s = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3, 0.4), new THREE.MeshLambertMaterial({color: '#e0262b'})); s.position.set(p[0], 1.5, p[1]); scene.add(s); });
+
+// ---------- horses ----------
+function numTex(um) {
+  const [bg, fg] = WAKU[wakuOf(um)];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#555'; x.lineWidth = 6; x.strokeRect(3, 3, 122, 122);
+  x.fillStyle = fg; x.font = 'bold 86px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(um, 64, 70);
+  return new THREE.CanvasTexture(c);
+}
+const coats = ['#5a3a22', '#3b2516', '#7a4a2a', '#2a1a10', '#6b4429'];
+const horses = RP.horses.map((h, i) => {
+  const g = new THREE.Group();
+  const coat = new THREE.MeshLambertMaterial({color: coats[i % coats.length]});
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.9, 10), coat); body.rotation.z = Math.PI / 2; body.position.y = 1.35; g.add(body);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 1.0, 8), coat); neck.position.set(1.05, 1.85, 0); neck.rotation.z = -0.8; g.add(neck);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.26, 0.26), coat); head.position.set(1.48, 2.18, 0); head.rotation.z = -0.35; g.add(head);
+  const legs = [];
+  for (const [lx, lz] of [[0.7, 0.22], [0.7, -0.22], [-0.7, 0.22], [-0.7, -0.22]]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.0, 0.14), coat); leg.position.set(lx, 0.55, lz); legs.push(leg); g.add(leg); }
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.9), new THREE.MeshLambertMaterial({map: numTex(h.umaban)})); cloth.position.set(-0.05, 1.55, 0); g.add(cloth);
+  const jockey = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshLambertMaterial({color: WAKU[wakuOf(h.umaban)][0]})); jockey.position.set(0.25, 2.25, 0); g.add(jockey);
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({map: numTex(h.umaban), depthTest: false})); tag.scale.set(1.3, 1.3, 1); tag.position.set(0, 3.6, 0); g.add(tag);
+  scene.add(g);
+  return {g, legs, um: h.umaban, phase: Math.random() * 6};
+});
+
+// ---------- playback ----------
+const F = RP.frames, T0 = F[0][0], T1 = F[F.length - 1][0];
+let t = T0, playing = true, speed = 2, camMode = 'follow', last = performance.now();
+function sample(tt) {
+  let i = Math.max(0, Math.min(F.length - 2, Math.floor((tt - T0) / (F[1][0] - F[0][0]))));
+  const a = F[i], b = F[i + 1], f = Math.max(0, Math.min(1, (tt - a[0]) / (b[0] - a[0])));
+  return {d: a[1].map((x, k) => x + (b[1][k] - x) * f), l: a[2].map((x, k) => x + (b[2][k] - x) * f)};
+}
+const orderEl = document.getElementById('order');
+const fmt = s => s.toFixed(1) + '秒';
+function phaseOf(lead) {
+  if (lead < 30) return 'スタート'; if (lead < S0 + CURVE) return '1周目 3〜4コーナー'; if (lead < S0 + CURVE + L) return '1周目 スタンド前';
+  if (lead < S0 + 2 * CURVE + L) return '1〜2コーナー'; if (lead < S0 + 2 * CURVE + 2 * L) return '向こう正面'; if (lead < S0 + 3 * CURVE + 2 * L) return '3〜4コーナー';
+  if (lead < RACE) return '最後の直線'; return 'ゴール';
+}
+let lastOrder = '';
+function update(dt) {
+  const s = sample(t);
+  let lead = 0, leadIdx = 0;
+  horses.forEach((h, k) => {
+    const d = s.d[k], l = s.l[k];
+    const p = pos(d, l), q = pos(d + 1.5, l);
+    h.g.position.set(p[0], 0, p[1]);
+    h.g.rotation.y = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
+    const moving = d > 0.5 && d < RACE + 55;
+    if (moving) h.phase += dt * 14;
+    h.legs.forEach((leg, j) => leg.rotation.z = moving ? Math.sin(h.phase + (j % 2 ? Math.PI : 0) + (j > 1 ? 0.8 : 0)) * 0.6 : 0);
+    if (d > lead) { lead = d; leadIdx = k; }
+  });
+  const ord = s.d.map((d, k) => [d, k]).sort((a, b) => b[0] - a[0]);
+  const key = ord.map(o => o[1]).join(',');
+  if (key !== lastOrder) {
+    lastOrder = key;
+    orderEl.innerHTML = ord.map(([d, k], r) => `<div>${r + 1}. ${chip(RP.horses[k].umaban)}<span>${esc(RP.horses[k].name)}</span></div>`).join('');
+  }
+  document.getElementById('clock').textContent = fmt(Math.max(0, t));
+  document.getElementById('rem').textContent = lead >= RACE ? '決着' : `残り ${Math.max(0, Math.round(RACE - lead))}m`;
+  document.getElementById('phase').textContent = phaseOf(lead);
+  document.getElementById('seek').value = Math.round((t - T0) / (T1 - T0) * 1000);
+  document.getElementById('tlabel').textContent = `${fmt(Math.max(0, t))} / ${fmt(T1)}`;
+  // camera
+  const mid = ord.slice(0, 6).reduce((a, [d]) => a + d, 0) / 6;
+  const c = pos(mid, 6), c2 = pos(mid + 25, 6);
+  const target = new THREE.Vector3(c[0], 1.5, c[1]);
+  if (camMode === 'follow') {
+    const back = pos(mid - 28, 14);
+    cam.position.lerp(new THREE.Vector3(back[0], 11, back[1]), 0.08); cam.lookAt(new THREE.Vector3(c2[0], 1.5, c2[1]));
+  } else if (camMode === 'side') {
+    const o = pos(mid, 60);
+    cam.position.lerp(new THREE.Vector3(o[0], 9, o[1]), 0.08); cam.lookAt(target);
+  } else if (camMode === 'top') {
+    cam.position.lerp(new THREE.Vector3(0, 620, 260), 0.05); cam.lookAt(0, 0, 0);
+  } else controls.update();
+}
+function resize() { const w = cv.clientWidth, h = cv.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(cv);
+cam.position.set(0, 300, 400); cam.lookAt(0, 0, 0);
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { t += dt * speed; if (t >= T1) { t = T1; setPlay(false); } }
+  update(playing ? dt * speed : 0);
+  renderer.render(scene, cam);
+  requestAnimationFrame(loop);
+}
+function setPlay(v) { playing = v; const b = document.getElementById('play'); b.textContent = v ? '一時停止' : (t >= T1 ? 'もう一度' : '再生'); b.classList.toggle('on', !v); }
+document.getElementById('play').addEventListener('click', () => { if (t >= T1) t = T0; setPlay(!playing); });
+document.getElementById('speed').addEventListener('change', e => speed = +e.target.value);
+document.getElementById('seek').addEventListener('input', e => { t = T0 + (+e.target.value / 1000) * (T1 - T0); });
+document.querySelectorAll('.cam').forEach(b => b.addEventListener('click', () => {
+  camMode = b.dataset.cam; document.querySelectorAll('.cam').forEach(x => x.classList.toggle('on', x === b));
+  controls.enabled = camMode === 'free';
+  if (camMode === 'free') { const s = sample(t); const k = s.d.indexOf(Math.max(...s.d)); const p = pos(s.d[k], 6); controls.target.set(p[0], 0, p[1]); }
+}));
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) speed = 1;
+setPlay(true);
+requestAnimationFrame(loop);
+
+// ---------- summary panels ----------
+const hs = SM.horses.slice().sort((a, b) => b.win - a.win);
+const pct = x => (x * 100).toFixed(1) + '%';
+document.getElementById('kpis').innerHTML = [
+  ['シミュレーション回数', SM.n_races.toLocaleString('ja-JP') + '回'],
+  ['計算時間', SM.minutes + '分'],
+  ['勝ち時計（中央値）', `${Math.floor(SM.winner_time_median / 60)}分${(SM.winner_time_median % 60).toFixed(1)}秒`],
+  ['最も多かった3連単', SM.top_trifecta[0].combo + `（${pct(SM.top_trifecta[0].prob)}）`],
+].map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join('');
+document.getElementById('res').innerHTML = RP.finish_order.map((um, i) => `<div class="r"><span>${i + 1}着</span>${chip(um)}<span>${esc(names[um])}</span><span>${i === 0 ? fmt(RP.finish_time[0]) : '+' + (RP.finish_time[i] - RP.finish_time[0]).toFixed(1)}</span></div>`).join('');
+const maxW = Math.max(...hs.map(h => Math.max(h.win, h.model_win)));
+document.getElementById('bars').innerHTML = hs.map(h => `<div class="r">${chip(h.umaban)}<span>${esc(h.name)}</span><div class="bar"><s style="width:${h.win / maxW * 100}%"></s><u style="left:${h.model_win / maxW * 100}%"></u><em>${pct(h.win)}</em></div></div>`).join('');
+const h3 = SM.horses.slice().sort((a, b) => b.top3 - a.top3);
+document.getElementById('bars3').innerHTML = h3.map(h => `<div class="r">${chip(h.umaban)}<span>${esc(h.name)}</span><div class="bar"><s style="width:${h.top3 * 100}%"></s><em>${pct(h.top3)}</em></div></div>`).join('');
+document.getElementById('tri').innerHTML = SM.top_trifecta.slice(0, 10).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.combo)}</td><td>${x.combo.split('-').map(u => esc(names[+u])).join('→')}</td><td class="n">${pct(x.prob)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
