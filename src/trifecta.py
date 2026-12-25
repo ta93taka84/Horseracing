@@ -272,7 +272,7 @@ def main():
         tab = trifecta_table(U, len(rows))
         out = pd.DataFrame([dict(rank=q + 1, combo=f"{int(nums[i])}-{int(nums[j])}-{int(nums[k])}",
                                  names=f"{names[i]}→{names[j]}→{names[k]}", prob=round(p, 5))
-                            for q, (i, j, k, p) in enumerate(tab[:300])])
+                            for q, (i, j, k, p) in enumerate(tab)])
         out.to_csv(REP / f"trifecta_target_{v}.csv", index=False)
         e = np.exp(U - U.max(1, keepdims=True)); P = e / e.sum(1, keepdims=True)
         horse = pd.DataFrame({"馬番": nums, "馬名": names, "1着効用": U[0].round(3), "2着効用": U[1].round(3),
