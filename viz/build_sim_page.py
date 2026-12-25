@@ -9,5 +9,5 @@ summ = json.loads((ROOT / "reports" / "race_sim_summary.json").read_text(encodin
 # </script> を含まないように < をエスケープ
 enc = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 html = tpl.replace("/*REPLAY*/", enc(rep)).replace("/*SUMMARY*/", enc(summ))
-(ROOT / "viz" / "arima_sim.html").write_text(html, encoding="utf-8")
+(ROOT / "viz" / "site" / "index.html").write_text(html, encoding="utf-8")
 print(len(html), "bytes")

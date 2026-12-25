@@ -95,8 +95,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:6px 8px;b
 </main>
 <script id="replay" type="application/json">/*REPLAY*/</script>
 <script id="summary" type="application/json">/*SUMMARY*/</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
 <script>
 {
 const RP = JSON.parse(document.getElementById('replay').textContent);
@@ -110,7 +110,24 @@ const wakuOf = um => { // 16頭: 1-2,3-4,...（8枠2頭ずつ）
   const per = n <= 8 ? 1 : Math.ceil(n / 8), base = Math.floor(n / 8), extra = n % 8;
   let u = 1; for (let w = 0; w < 8; w++) { const k = base + (w >= 8 - extra ? 1 : 0); if (um < u + k) return w; u += k; } return 7; };
 const names = Object.fromEntries(RP.horses.map(h => [h.umaban, h.name]));
+const fmt = x => x.toFixed(1) + '秒';
 const chip = um => { const [bg, fg] = WAKU[wakuOf(um)]; return `<i style="background:${bg};color:${fg};border:1px solid #888">${um}</i>`; };
+
+// ---------- summary panels ----------
+const hs = SM.horses.slice().sort((a, b) => b.win - a.win);
+const pct = x => (x * 100).toFixed(1) + '%';
+document.getElementById('kpis').innerHTML = [
+  ['シミュレーション回数', SM.n_races.toLocaleString('ja-JP') + '回'],
+  ['計算時間', SM.minutes + '分'],
+  ['勝ち時計（中央値）', `${Math.floor(SM.winner_time_median / 60)}分${(SM.winner_time_median % 60).toFixed(1)}秒`],
+  ['最も多かった3連単', SM.top_trifecta[0].combo + `（${pct(SM.top_trifecta[0].prob)}）`],
+].map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join('');
+document.getElementById('res').innerHTML = RP.finish_order.map((um, i) => `<div class="r"><span>${i + 1}着</span>${chip(um)}<span>${esc(names[um])}</span><span>${i === 0 ? fmt(RP.finish_time[0]) : '+' + (RP.finish_time[i] - RP.finish_time[0]).toFixed(1)}</span></div>`).join('');
+const maxW = Math.max(...hs.map(h => Math.max(h.win, h.model_win)));
+document.getElementById('bars').innerHTML = hs.map(h => `<div class="r">${chip(h.umaban)}<span>${esc(h.name)}</span><div class="bar"><s style="width:${h.win / maxW * 100}%"></s><u style="left:${h.model_win / maxW * 100}%"></u><em>${pct(h.win)}</em></div></div>`).join('');
+const h3 = SM.horses.slice().sort((a, b) => b.top3 - a.top3);
+document.getElementById('bars3').innerHTML = h3.map(h => `<div class="r">${chip(h.umaban)}<span>${esc(h.name)}</span><div class="bar"><s style="width:${h.top3 * 100}%"></s><em>${pct(h.top3)}</em></div></div>`).join('');
+document.getElementById('tri').innerHTML = SM.top_trifecta.slice(0, 10).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.combo)}</td><td>${x.combo.split('-').map(u => esc(names[+u])).join('→')}</td><td class="n">${pct(x.prob)}</td></tr>`).join('');
 
 // ---------- course geometry ----------
 function pos(d, lane) {
@@ -126,6 +143,11 @@ function pos(d, lane) {
 }
 
 // ---------- three.js scene ----------
+if (!window.THREE) {
+  document.getElementById('phase').textContent = '3D表示を読み込めませんでした';
+  document.getElementById('clock').textContent = '—';
+  document.getElementById('rem').textContent = 'ページを再読み込みしてください';
+} else {
 const cv = document.getElementById('cv');
 const renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -194,7 +216,7 @@ const horses = RP.horses.map((h, i) => {
   const jockey = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshLambertMaterial({color: WAKU[wakuOf(h.umaban)][0]})); jockey.position.set(0.25, 2.25, 0); g.add(jockey);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({map: numTex(h.umaban), depthTest: false})); tag.scale.set(1.3, 1.3, 1); tag.position.set(0, 3.6, 0); g.add(tag);
   scene.add(g);
-  return {g, legs, um: h.umaban, phase: Math.random() * 6};
+  return {g, legs, tag, um: h.umaban, phase: Math.random() * 6};
 });
 
 // ---------- playback ----------
@@ -206,7 +228,6 @@ function sample(tt) {
   return {d: a[1].map((x, k) => x + (b[1][k] - x) * f), l: a[2].map((x, k) => x + (b[2][k] - x) * f)};
 }
 const orderEl = document.getElementById('order');
-const fmt = s => s.toFixed(1) + '秒';
 function phaseOf(lead) {
   if (lead < 30) return 'スタート'; if (lead < S0 + CURVE) return '1周目 3〜4コーナー'; if (lead < S0 + CURVE + L) return '1周目 スタンド前';
   if (lead < S0 + 2 * CURVE + L) return '1〜2コーナー'; if (lead < S0 + 2 * CURVE + 2 * L) return '向こう正面'; if (lead < S0 + 3 * CURVE + 2 * L) return '3〜4コーナー';
@@ -224,6 +245,8 @@ function update(dt) {
     const moving = d > 0.5 && d < RACE + 55;
     if (moving) h.phase += dt * 14;
     h.legs.forEach((leg, j) => leg.rotation.z = moving ? Math.sin(h.phase + (j % 2 ? Math.PI : 0) + (j > 1 ? 0.8 : 0)) * 0.6 : 0);
+    const big = camMode === 'top' ? 32 : 1.3;
+    h.tag.scale.set(big, big, 1); h.tag.position.y = camMode === 'top' ? 10 : 3.6;
     if (d > lead) { lead = d; leadIdx = k; }
   });
   const ord = s.d.map((d, k) => [d, k]).sort((a, b) => b[0] - a[0]);
@@ -242,8 +265,8 @@ function update(dt) {
   const c = pos(mid, 6), c2 = pos(mid + 25, 6);
   const target = new THREE.Vector3(c[0], 1.5, c[1]);
   if (camMode === 'follow') {
-    const back = pos(mid - 28, 14);
-    cam.position.lerp(new THREE.Vector3(back[0], 11, back[1]), 0.08); cam.lookAt(new THREE.Vector3(c2[0], 1.5, c2[1]));
+    const back = pos(mid - 38, 16);
+    cam.position.lerp(new THREE.Vector3(back[0], 18, back[1]), 0.08); cam.lookAt(new THREE.Vector3(c2[0], 1.5, c2[1]));
   } else if (camMode === 'side') {
     const o = pos(mid, 60);
     cam.position.lerp(new THREE.Vector3(o[0], 9, o[1]), 0.08); cam.lookAt(target);
@@ -273,22 +296,7 @@ document.querySelectorAll('.cam').forEach(b => b.addEventListener('click', () =>
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) speed = 1;
 setPlay(true);
 requestAnimationFrame(loop);
-
-// ---------- summary panels ----------
-const hs = SM.horses.slice().sort((a, b) => b.win - a.win);
-const pct = x => (x * 100).toFixed(1) + '%';
-document.getElementById('kpis').innerHTML = [
-  ['シミュレーション回数', SM.n_races.toLocaleString('ja-JP') + '回'],
-  ['計算時間', SM.minutes + '分'],
-  ['勝ち時計（中央値）', `${Math.floor(SM.winner_time_median / 60)}分${(SM.winner_time_median % 60).toFixed(1)}秒`],
-  ['最も多かった3連単', SM.top_trifecta[0].combo + `（${pct(SM.top_trifecta[0].prob)}）`],
-].map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join('');
-document.getElementById('res').innerHTML = RP.finish_order.map((um, i) => `<div class="r"><span>${i + 1}着</span>${chip(um)}<span>${esc(names[um])}</span><span>${i === 0 ? fmt(RP.finish_time[0]) : '+' + (RP.finish_time[i] - RP.finish_time[0]).toFixed(1)}</span></div>`).join('');
-const maxW = Math.max(...hs.map(h => Math.max(h.win, h.model_win)));
-document.getElementById('bars').innerHTML = hs.map(h => `<div class="r">${chip(h.umaban)}<span>${esc(h.name)}</span><div class="bar"><s style="width:${h.win / maxW * 100}%"></s><u style="left:${h.model_win / maxW * 100}%"></u><em>${pct(h.win)}</em></div></div>`).join('');
-const h3 = SM.horses.slice().sort((a, b) => b.top3 - a.top3);
-document.getElementById('bars3').innerHTML = h3.map(h => `<div class="r">${chip(h.umaban)}<span>${esc(h.name)}</span><div class="bar"><s style="width:${h.top3 * 100}%"></s><em>${pct(h.top3)}</em></div></div>`).join('');
-document.getElementById('tri').innerHTML = SM.top_trifecta.slice(0, 10).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.combo)}</td><td>${x.combo.split('-').map(u => esc(names[+u])).join('→')}</td><td class="n">${pct(x.prob)}</td></tr>`).join('');
+}
 }
 </script>
 </body>
