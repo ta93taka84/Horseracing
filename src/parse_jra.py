@@ -6,6 +6,7 @@
 import gzip
 import re
 import sys
+from multiprocessing import Pool
 from pathlib import Path
 
 import pandas as pd
@@ -90,16 +91,18 @@ def parse(path: Path):
     return rows
 
 
+def safe_parse(p):
+    try:
+        return parse(p)
+    except Exception as e:
+        print(f"parse error {p.name}: {e}", file=sys.stderr)
+        return []
+
+
 def main():
     files = sorted(RAW.glob("pw01sde*.html.gz"))
-    rows = []
-    for i, p in enumerate(files):
-        try:
-            rows.extend(parse(p))
-        except Exception as e:
-            print(f"parse error {p.name}: {e}", file=sys.stderr)
-        if (i + 1) % 2000 == 0:
-            print(f"{i + 1}/{len(files)}", flush=True)
+    with Pool(4) as pool:
+        rows = [r for rs in pool.imap(safe_parse, files, chunksize=100) for r in rs]
     df = pd.DataFrame(rows)
     df["finish"] = pd.to_numeric(df["place_raw"], errors="coerce")  # 取消・除外・中止は NaN
     for c in ["umaban", "kinryo", "last3f", "body_weight", "body_weight_diff", "popularity", "rating"]:

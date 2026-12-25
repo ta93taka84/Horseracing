@@ -5,3 +5,5 @@ data/results.csv.gz
 data/scrape.done
 data/.scrape.lock
 reports/*.log
+data/trifecta.csv
+data/features_trifecta.pkl
