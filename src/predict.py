@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--cond", default="")
     ap.add_argument("--weather", default="")
     ap.add_argument("--train-from", default="2024-01-01", help="学習に使う最初の日付（それ以前は特徴量の材料のみ）")
+    ap.add_argument("--gain", default="0,1,3,15", help="label_gain（train.py の比較で選んだもの）")
     a = ap.parse_args()
 
     raw = pd.read_csv(ROOT / "data" / "results.csv.gz",
@@ -56,15 +57,14 @@ def main():
 
     hist = T.prep(df[df["race_id"] != target_id])
     hist = hist[hist["date"] >= a.train_from]
-    cut = hist["date"].quantile(0.9)
     out = tgt[["horse_name", "umaban", "kinryo", "jockey", "n_starts", "prev1_finish", "avg5_finish_ratio"]].copy()
     variants = [("人気なし", False)] + ([("人気あり", True)] if tgt["popularity"].notna().any() else [])
     for name, wm in variants:
         cols = feature_cols(df, wm)
-        tr, va = hist[hist["date"] < cut], hist[hist["date"] >= cut]
+        tr, va = T.split_valid(hist)
         scores = []
         for seed in range(5):  # 乱数の違いによるぶれを平均で抑える
-            p = dict(T.PARAMS, seed=seed)
+            p = dict(T.PARAMS, seed=seed, label_gain=[float(x) for x in a.gain.split(",")])
             m = lgb.train(p, lgb.Dataset(tr[cols], tr["label"], group=T.groups(tr)), 3000,
                           valid_sets=[lgb.Dataset(va[cols], va["label"], group=T.groups(va))],
                           callbacks=[lgb.early_stopping(100, first_metric_only=True, verbose=False)])

@@ -19,7 +19,7 @@ from features import build, feature_cols
 ROOT = Path(__file__).resolve().parent.parent
 LABEL = {1: 3, 2: 2, 3: 2, 4: 1, 5: 1}  # 1着を重くする
 PARAMS = dict(objective="lambdarank", metric="ndcg", ndcg_eval_at=[1, 3], label_gain=[0, 1, 3, 15],
-              learning_rate=0.03, num_leaves=63, min_data_in_leaf=50, feature_fraction=0.8,
+              learning_rate=0.05, num_leaves=31, min_data_in_leaf=100, feature_fraction=0.7, lambda_l2=1.0,
               bagging_fraction=0.8, bagging_freq=1, lambdarank_truncation_level=5, verbose=-1, seed=0)
 
 
@@ -42,15 +42,22 @@ def hit_at_1(d, score):
     return float((top["finish"] == 1).mean()), len(top)
 
 
-def run(df, cols, test_year):
+VALID_DAYS = 180  # early stopping 用：学習期間の直近180日
+
+
+def split_valid(train):
+    cut = train["date"].max() - pd.Timedelta(days=VALID_DAYS)
+    return train[train["date"] <= cut], train[train["date"] > cut]
+
+
+def run(df, cols, test_year, params=PARAMS):
     train = df[df["date"].dt.year < test_year]
     test = df[df["date"].dt.year == test_year]
-    cut = train["date"].quantile(0.9)
-    tr, va = train[train["date"] < cut], train[train["date"] >= cut]
+    tr, va = split_valid(train)
     dtr = lgb.Dataset(tr[cols], tr["label"], group=groups(tr))
     dva = lgb.Dataset(va[cols], va["label"], group=groups(va))
-    m = lgb.train(PARAMS, dtr, 3000, valid_sets=[dva],
-                  callbacks=[lgb.early_stopping(100, first_metric_only=True, verbose=False)])
+    m = lgb.train(params, dtr, 3000, valid_sets=[dva],
+                  callbacks=[lgb.early_stopping(200, first_metric_only=True, verbose=False)])
     hit, n = hit_at_1(test, m.predict(test[cols], num_iteration=m.best_iteration))
     imp = pd.Series(m.feature_importance("gain"), index=cols).sort_values(ascending=False)
     return hit, n, m.best_iteration, imp
@@ -60,6 +67,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--test-years", type=int, nargs="+", default=[2024, 2025, 2026])
     ap.add_argument("--min-history-year", type=int, default=2023, help="これより前の年は特徴量の助走期間として学習から除く")
+    ap.add_argument("--gains", nargs="+", default=["0,1,3,15"],
+                    help="label_gain の候補（ラベル0..3の重み）。複数指定で比較")
     a = ap.parse_args()
 
     raw = pd.read_csv(ROOT / "data" / "results.csv.gz", dtype={"horse_id": str, "trainer_id": str, "race_id": str})
@@ -73,13 +82,16 @@ def main():
             continue
         base, n = hit_at_1(test, -test["popularity"].fillna(99))
         row = {"year": y, "races": n, "1番人気": round(base, 4)}
-        for name, wm in [("人気なし", False), ("人気あり", True)]:
-            hit, _, it, imp = run(df, feature_cols(df, wm), y)
-            row[name] = round(hit, 4)
-            row[f"{name}_iter"] = it
-            print(f"[{y} {name}] top features:", ", ".join(imp.index[:10]), flush=True)
-        results.append(row)
-        print(row, flush=True)
+        for gain in a.gains:
+            params = dict(PARAMS, label_gain=[float(x) for x in gain.split(",")])
+            r = dict(row, gain=gain)
+            for name, wm in [("人気なし", False), ("人気あり", True)]:
+                hit, _, it, imp = run(df, feature_cols(df, wm), y, params)
+                r[name] = round(hit, 4)
+                r[f"{name}_iter"] = it
+                print(f"[{y} {gain} {name}] top features:", ", ".join(imp.index[:10]), flush=True)
+            results.append(r)
+            print(r, flush=True)
     out = pd.DataFrame(results)
     print(out.to_string(index=False))
     (ROOT / "reports").mkdir(exist_ok=True)

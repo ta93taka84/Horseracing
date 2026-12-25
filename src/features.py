@@ -91,6 +91,21 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
     df["surface_change"] = (df["surface_code"] != df["prev1_surface"]).astype(float).where(df["prev1_surface"].notna())
     df["jockey_change"] = (df["jockey_key"] != df["prev1_jockey"]).astype(float).where(df["prev1_jockey"].notna())
     df["bw_vs_avg"] = df["body_weight"] - h["body_weight"].transform(lambda s: s.shift(1).expanding().mean())
+    df["kinryo_change"] = df["kinryo"] - h["kinryo"].shift(1)
+
+    # ---- 条件別の過去成績（同じ条件の過去走だけで集計、shift(1)） ----
+    band = pd.cut(df["distance"], [0, 1400, 1800, 2200, 9999], labels=["S", "M", "I", "L"]).astype(str)
+    df["_dist_key"] = df["surface"].astype(str) + band
+    df["_course_key"] = df["course"].astype(str) + df["surface"].astype(str)
+    df["_long"] = (df["distance"] >= 2200).astype(int)
+    for name, key in [("dist", "_dist_key"), ("course", "_course_key"), ("surf", "surface"), ("long", "_long")]:
+        gk = df.groupby(["horse_id", key], sort=False)
+        df[f"{name}_n"] = gk.cumcount()
+        df[f"{name}_avg_finish_ratio"] = gk["finish_ratio"].transform(lambda s: s.shift(1).expanding().mean())
+        df[f"{name}_win_rate"] = gk["win"].transform(lambda s: s.shift(1).expanding().mean())
+    df["best_finish_ratio_graded"] = (df["finish_ratio"].where(df["class_code"] >= 6)
+                                  .groupby(df["horse_id"]).transform(lambda s: s.shift(1).expanding().min()))
+    df = df.drop(columns=["_dist_key", "_course_key", "_long"])
 
     # ---- 騎手・調教師の勝率（日単位で集計し1日ずらす＋平滑化） ----
     prior = df["win"].mean()
@@ -105,7 +120,8 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
 
     # ---- レース内の相対化 ----
     rel = ["avg5_finish_ratio", "avg5_time_behind", "avg5_l3f_rank_ratio", "avg5_corner1_ratio",
-           "prev1_finish_ratio", "jockey_key_wr", "trainer_id_wr", "kinryo", "win_rate_h", "body_weight"]
+           "prev1_finish_ratio", "jockey_key_wr", "trainer_id_wr", "kinryo", "win_rate_h", "body_weight",
+           "dist_avg_finish_ratio", "course_avg_finish_ratio", "best_finish_ratio_graded"]
     g = df.groupby("race_id")
     for c in rel:
         mu, sd = g[c].transform("mean"), g[c].transform("std")
@@ -119,7 +135,10 @@ PAST_COLS = ["prev1_finish", "prev2_finish", "prev3_finish", "prev1_finish_ratio
              "prev3_finish_ratio", "prev1_time_behind", "prev1_l3f_rank_ratio", "prev1_popularity", "days_since",
              "avg5_finish_ratio", "avg5_time_behind", "avg5_l3f_rank_ratio", "avg5_corner1_ratio", "n_starts",
              "n_wins", "win_rate_h", "dist_change", "class_change", "surface_change", "jockey_change", "bw_vs_avg",
-             "jockey_key_wr", "jockey_key_n", "trainer_id_wr", "trainer_id_n", "n_front_runners"]
+             "jockey_key_wr", "jockey_key_n", "trainer_id_wr", "trainer_id_n", "n_front_runners", "kinryo_change",
+             "dist_n", "dist_avg_finish_ratio", "dist_win_rate", "course_n", "course_avg_finish_ratio", "course_win_rate",
+             "surf_n", "surf_avg_finish_ratio", "surf_win_rate", "long_n", "long_avg_finish_ratio", "long_win_rate",
+             "best_finish_ratio_graded"]
 
 
 def feature_cols(df, with_market: bool):
