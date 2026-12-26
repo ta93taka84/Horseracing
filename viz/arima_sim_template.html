@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>有馬記念2026 レース展開シミュレーション</title>
-<meta name="claude:search" content="有馬記念（中山芝2500m）のレース展開を1頭ずつの動きで再現したシミュレーションの、最も典型的な1本を3Dで再生するページ。再生・一時停止・速度・視点を切り替えながら16頭の位置取りと直線の追い比べを見られ、下にシミュレーション全体の勝率と3連単の出現率を表で示す。競馬の3Dリプレイ、レースシミュレーター。">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="{{DESC}}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -54,12 +54,12 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:6px 8px;b
 </head>
 <body>
 <header><div class="in">
-<h1>有馬記念2026 展開シミュレーション</h1>
-<p id="sub">中山 芝2500m・16頭。シミュレーションで最も典型的だった1本を再生します</p>
+<h1>{{H1}}</h1>
+<p id="sub">{{SUB}}</p>
 </div></header>
 <div class="stage">
 <canvas id="cv" aria-label="3Dのレース再生"></canvas>
-<div class="hud"><span id="phase">スタート前</span><b id="clock">0.0秒</b><span id="rem">残り 2500m</span></div>
+<div class="hud"><span id="phase">スタート前</span><b id="clock">0.0秒</b><span id="rem">残り {{DIST}}m</span></div>
 <div class="order" id="order" aria-live="off"></div>
 </div>
 <div class="ctl">
@@ -180,9 +180,10 @@ function rail(off, color) {
 rail(-0.3, '#ffffff'); rail(26.3, '#ffffff');
 // スタンド（ホームストレッチの外）
 const stand = new THREE.Mesh(new THREE.BoxGeometry(L * 0.9, 22, 28), new THREE.MeshLambertMaterial({color: '#d9d4c7'}));
-stand.position.set(0, 11, R + 26 + 30); scene.add(stand);
+const SIDE = Math.sign(pos(RACE, 0)[1]) || 1;
+stand.position.set(0, 11, SIDE * (R + 26 + 30)); scene.add(stand);
 const roof = new THREE.Mesh(new THREE.BoxGeometry(L * 0.92, 2, 34), new THREE.MeshLambertMaterial({color: '#2b5a8a'}));
-roof.position.set(0, 23, R + 26 + 28); scene.add(roof);
+roof.position.set(0, 23, SIDE * (R + 26 + 28)); scene.add(roof);
 // ゴール板
 const fin = pos(RACE, 0);
 const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, 0.6), new THREE.MeshLambertMaterial({color: '#ffffff'}));
@@ -229,9 +230,8 @@ function sample(tt) {
 }
 const orderEl = document.getElementById('order');
 function phaseOf(lead) {
-  if (lead < 30) return 'スタート'; if (lead < S0 + CURVE) return '1周目 3〜4コーナー'; if (lead < S0 + CURVE + L) return '1周目 スタンド前';
-  if (lead < S0 + 2 * CURVE + L) return '1〜2コーナー'; if (lead < S0 + 2 * CURVE + 2 * L) return '向こう正面'; if (lead < S0 + 3 * CURVE + 2 * L) return '3〜4コーナー';
-  if (lead < RACE) return '最後の直線'; return 'ゴール';
+  for (const [end, label] of C.phases) if (lead < end) return label;
+  return 'ゴール';
 }
 let lastOrder = '';
 function update(dt) {

@@ -24,19 +24,41 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 REP = ROOT / "reports"
 DT = 0.25
-RACE = 2500.0
-R = 110.0
-CURVE = np.pi * R
+# コース設定（どちらも近似。--course で切り替え）
+#   arima  : 中山芝2500m（外回り3コーナー手前の向こう正面からスタート、コーナー6つ）
+#   hopeful: 中山芝2000m（スタンド前からスタート、1コーナーまで約405m、コーナー4つ）
+_pre = argparse.ArgumentParser(add_help=False)
+_pre.add_argument("--course", default="arima", choices=["arima", "hopeful"])
+_pre.add_argument("--prefix", default="")
+COURSE, PREFIX = (lambda n: (n.course, n.prefix))(_pre.parse_known_args()[0])
 STRAIGHT = 488.0
-S0 = RACE - (3 * CURVE + 2 * STRAIGHT + 310.0)  # スタート→3コーナー
+if COURSE == "arima":
+    RACE = 2500.0
+    R = 110.0
+    CURVE = np.pi * R
+    S0 = RACE - (3 * CURVE + 2 * STRAIGHT + 310.0)  # スタート→3コーナー
+    LAYOUT = [("S", S0), ("C", CURVE), ("S", STRAIGHT), ("C", CURVE), ("S", STRAIGHT), ("C", CURVE), ("S", 310.0)]
+    CHECK = np.array([400.0, 900.0, 1400.0, 1900.0, 2200.0])  # 位置取りを記録する地点
+    V = RACE / 146.5  # 基準速度（勝ち時計がおおむね2分32秒前後になるよう調整）
+    PHASES = [(30, "スタート"), (S0 + CURVE, "1周目 3〜4コーナー"), (S0 + CURVE + STRAIGHT, "1周目 スタンド前"),
+              (S0 + 2 * CURVE + STRAIGHT, "1〜2コーナー"), (S0 + 2 * CURVE + 2 * STRAIGHT, "向こう正面"),
+              (S0 + 3 * CURVE + 2 * STRAIGHT, "3〜4コーナー"), (RACE, "最後の直線")]
+else:
+    RACE = 2000.0
+    S0 = 405.0  # スタート→1コーナー
+    R = (RACE - S0 - STRAIGHT - 310.0) / (2 * np.pi)  # 距離が合うようにコーナー半径を決める（約127m）
+    CURVE = np.pi * R
+    LAYOUT = [("S", S0), ("C", CURVE), ("S", STRAIGHT), ("C", CURVE), ("S", 310.0)]
+    CHECK = np.array([400.0, 800.0, 1200.0, 1500.0, 1700.0])
+    V = RACE / 116.3  # 勝ち時計がおおむね2分1〜2秒になるよう調整（有馬記念と同じ比率で換算）
+    PHASES = [(30, "スタート"), (S0, "スタンド前"), (S0 + CURVE, "1〜2コーナー"), (S0 + CURVE + STRAIGHT, "向こう正面"),
+              (S0 + 2 * CURVE + STRAIGHT, "3〜4コーナー"), (RACE, "最後の直線")]
 # (開始距離, 終了距離, 種別)
 SEGS = []
 _d = 0.0
-for kind, ln in [("S", S0), ("C", CURVE), ("S", STRAIGHT), ("C", CURVE), ("S", STRAIGHT), ("C", CURVE), ("S", 310.0)]:
+for kind, ln in LAYOUT:
     SEGS.append((_d, _d + ln, kind))
     _d += ln
-CHECK = np.array([400.0, 900.0, 1400.0, 1900.0, 2200.0])  # 位置取りを記録する地点
-V = RACE / 146.5  # 基準速度（勝ち時計がおおむね2分32秒前後になるよう調整）
 
 
 def on_curve(d):
@@ -50,7 +72,7 @@ def on_curve(d):
 def horse_inputs():
     _, df = pickle.load(open(ROOT / "data" / "features_trifecta.pkl", "rb"))
     t = df[df["race_id"] == "TARGET"].sort_values("umaban").reset_index(drop=True)
-    hz = pd.read_csv(REP / "trifecta_target_horses_nopop.csv")
+    hz = pd.read_csv(REP / f"{PREFIX}trifecta_target_horses_nopop.csv")
     u = t["umaban"].map(dict(zip(hz["馬番"], hz["1着効用"]))).values
     model_p = t["umaban"].map(dict(zip(hz["馬番"], hz["単勝確率(PL)"]))).values
 
@@ -160,6 +182,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--minutes", type=float, default=10)
     ap.add_argument("--batch", type=int, default=2000)
+    ap.add_argument("--course", default="arima", choices=["arima", "hopeful"])
+    ap.add_argument("--prefix", default="", help="入力（予想）と出力のファイル名の頭に付ける文字")
     a = ap.parse_args()
     h = horse_inputs()
     H = len(h["umaban"])
@@ -214,14 +238,14 @@ def main():
         pace_quantiles=np.round(np.quantile(paces, [0.1, 0.5, 0.9]), 4).tolist(),
     )
     replay = dict(
-        course=dict(R=R, straight=STRAIGHT, s0=S0, race=RACE, segs=SEGS),
+        course=dict(name=COURSE, R=R, straight=STRAIGHT, s0=S0, race=RACE, segs=SEGS, phases=PHASES),
         horses=[dict(umaban=int(um[i]), name=str(h["name"][i])) for i in range(H)],
         finish_order=[int(um[x]) for x in order[ii]], finish_time=[round(float(fin[ii][x]), 2) for x in order[ii]],
         pace=round(float(pace[ii]), 4), frames=traj,
     )
     REP.mkdir(exist_ok=True)
-    json.dump(summary, open(REP / "race_sim_summary.json", "w"), ensure_ascii=False, indent=1)
-    json.dump(replay, open(REP / "race_sim_replay.json", "w"), ensure_ascii=False)
+    json.dump(summary, open(REP / f"{PREFIX}race_sim_summary.json", "w"), ensure_ascii=False, indent=1)
+    json.dump(replay, open(REP / f"{PREFIX}race_sim_replay.json", "w"), ensure_ascii=False)
     print(pd.DataFrame(summary["horses"])[["umaban", "name", "win", "top3", "model_win"]]
           .sort_values("win", ascending=False).to_string(index=False))
     print("top trifecta:", summary["top_trifecta"][:10])
