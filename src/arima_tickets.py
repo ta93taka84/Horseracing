@@ -79,6 +79,9 @@ def main():
         cand = cand.sort_values("期待値", ascending=False)
     long_t = cand.head(a.longshot).assign(区分="穴")
     out = pd.concat([main_t, long_t], ignore_index=True)
+    if a.odds:  # 本線にもオッズと期待値を付ける
+        out = out.drop(columns=["odds", "期待値"], errors="ignore").merge(odds, on="combo", how="left")
+        out["期待値"] = out["prob"] * out["odds"]
     out["合計確率"] = out["prob"].sum()
     cols = ["区分", "rank", "combo", "names", "prob"] + (["odds", "期待値"] if a.odds else [])
     out[cols].to_csv(REP / f"arima2026_tickets_{a.variant}.csv", index=False)
