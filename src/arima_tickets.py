@@ -50,14 +50,17 @@ def main():
     ap.add_argument("--odds")
     ap.add_argument("--main", type=int, default=15)
     ap.add_argument("--longshot", type=int, default=5)
+    ap.add_argument("--max-rank", type=int, default=0, help="穴の候補をモデル順位この位以内に限る（0=制限なし）")
+    ap.add_argument("--prefix", default="", help="trifecta.py の --prefix と同じもの")
+    ap.add_argument("--no-horse-filters", action="store_true", help="有馬記念用の馬の除外条件を使わない（人気の条件は使う）")
     a = ap.parse_args()
 
     ent = pd.read_csv(ROOT / a.entries, dtype={"horse_id": str})
     flags = horse_flags(ent)
-    excl = set(flags.loc[flags["excluded"], "umaban"])
+    excl = set() if a.no_horse_filters else set(flags.loc[flags["excluded"], "umaban"])
     pop = dict(zip(flags["umaban"], flags["popularity"])) if "popularity" in ent else {}
 
-    tab = pd.read_csv(REP / f"trifecta_target_{a.variant}.csv")
+    tab = pd.read_csv(REP / f"{a.prefix}trifecta_target_{a.variant}.csv")
     nums = tab["combo"].str.split("-", expand=True).astype(int)
     tab[["n1", "n2", "n3"]] = nums
     tab["drop"] = ""
@@ -68,10 +71,12 @@ def main():
     ok = tab[tab["drop"] == ""].reset_index(drop=True)
 
     main_t = ok.head(a.main).assign(区分="本線")
-    horses = pd.read_csv(REP / f"trifecta_target_horses_{a.variant}.csv")
+    horses = pd.read_csv(REP / f"{a.prefix}trifecta_target_horses_{a.variant}.csv")
     top5 = set(horses["馬番"].head(5))
     cand = ok.iloc[a.main:].copy()
-    cand = cand[cand[["n1", "n2", "n3"]].apply(lambda s: not set(s) <= top5, axis=1) & (cand["n1"] <= 11)]
+    if a.max_rank:
+        cand = cand[cand["rank"] <= a.max_rank]
+    cand = cand[cand[["n1", "n2", "n3"]].apply(lambda s: not set(s) <= top5, axis=1) & ((cand["n1"] <= 11) | a.no_horse_filters)]
     if a.odds:
         odds = pd.read_csv(a.odds, dtype={"combo": str})
         cand = cand.merge(odds, on="combo", how="left")
@@ -84,8 +89,8 @@ def main():
         out["期待値"] = out["prob"] * out["odds"]
     out["合計確率"] = out["prob"].sum()
     cols = ["区分", "rank", "combo", "names", "prob"] + (["odds", "期待値"] if a.odds else [])
-    out[cols].to_csv(REP / f"arima2026_tickets_{a.variant}.csv", index=False)
-    flags.to_csv(REP / "arima2026_horse_flags.csv", index=False)
+    out[cols].to_csv(REP / f"{a.prefix or 'arima2026_'}tickets_{a.variant}.csv", index=False)
+    flags.to_csv(REP / f"{a.prefix or 'arima2026_'}horse_flags.csv", index=False)
 
     print("除外した馬:")
     print(flags[flags["excluded"]][["umaban", "horse_name", "reason"]].to_string(index=False))

@@ -224,6 +224,7 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--variant", default="both", choices=["nopop", "pop", "both"])
     ap.add_argument("--skip-backtest", action="store_true")
+    ap.add_argument("--prefix", default="", help="予想出力ファイル名の頭に付ける文字（例: hopeful2026_）")
     a = ap.parse_args()
 
     df = load(a)
@@ -273,11 +274,11 @@ def main():
         out = pd.DataFrame([dict(rank=q + 1, combo=f"{int(nums[i])}-{int(nums[j])}-{int(nums[k])}",
                                  names=f"{names[i]}→{names[j]}→{names[k]}", prob=round(p, 5))
                             for q, (i, j, k, p) in enumerate(tab)])
-        out.to_csv(REP / f"trifecta_target_{v}.csv", index=False)
+        out.to_csv(REP / f"{a.prefix}trifecta_target_{v}.csv", index=False)
         e = np.exp(U - U.max(1, keepdims=True)); P = e / e.sum(1, keepdims=True)
         horse = pd.DataFrame({"馬番": nums, "馬名": names, "1着効用": U[0].round(3), "2着効用": U[1].round(3),
                               "3着効用": U[2].round(3), "単勝確率(PL)": P[0].round(3)}).sort_values("1着効用", ascending=False)
-        horse.to_csv(REP / f"trifecta_target_horses_{v}.csv", index=False)
+        horse.to_csv(REP / f"{a.prefix}trifecta_target_horses_{v}.csv", index=False)
         print(horse.to_string(index=False))
         print(out.head(30).to_string(index=False), flush=True)
 
