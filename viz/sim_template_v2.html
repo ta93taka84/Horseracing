@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="{{DESC}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1e8,#0c2a20);--ink:light-dark(#102a20,#eef5ef);--sub:light-dark(#4b6158,#a9c2b5);--card:light-dark(#ffffff,#123628);--line:light-dark(#d9d3c2,#1f4a39);--acc:#ff6b4a;--turf:#1f6b45}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(26px,4.4vw,46px);font-weight:900}
+h2{font-size:clamp(20px,2.6vw,28px);font-weight:700;margin-bottom:12px}
+header{background:#0c2a20;color:#eef5ef;padding:18px 16px 14px}
+header .in,main{max-width:1240px;margin:0 auto}
+header p{margin:6px 0 0;color:#a9c2b5;font-size:15px}
+.stage{position:relative;background:#0c2a20;height:min(62vh,640px);min-height:380px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:12px;top:12px;background:rgba(8,28,20,.78);color:#fff;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.4}
+.hud b{font-size:26px;font-family:"Zen Kaku Gothic New",sans-serif;display:block}
+.order{position:absolute;right:10px;top:10px;bottom:10px;width:178px;background:rgba(8,28,20,.78);color:#fff;border-radius:10px;padding:8px;overflow:auto;font-size:13px}
+.order div{display:flex;gap:6px;align-items:center;padding:2px 0;transition:transform .2s}
+.order i{font-style:normal;width:22px;height:18px;border-radius:3px;display:inline-grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.order span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvsub{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(760px,calc(100% - 220px));margin:0;background:rgba(0,0,0,.62);color:#fff;padding:8px 16px;border-radius:8px;font:700 clamp(15px,1.8vw,20px)/1.4 "Zen Kaku Gothic New",sans-serif;text-align:center}
+@media(max-width:860px){.tvsub{max-width:calc(100% - 170px);left:calc(50% - 75px)}}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#123628;color:#eef5ef}
+.ctl button,.ctl select{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #2e6b52;background:#0c2a20;color:#eef5ef;cursor:pointer}
+.ctl button:focus-visible,.ctl select:focus-visible,.ctl input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ctl button.on{background:var(--acc);border-color:var(--acc);color:#1a0a05;font-weight:700}
+.ctl input[type=range]{flex:1 1 220px;accent-color:var(--acc);min-height:44px}
+.ctl .t{font-variant-numeric:tabular-nums;min-width:110px}
+main{padding:22px 16px 40px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.order{width:140px;font-size:12px}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+section.wide{grid-column:1/-1}
+.kpis{display:flex;flex-wrap:wrap;gap:14px 34px}
+.kpis div{font-size:14px;color:var(--sub)}.kpis b{display:block;font-size:30px;color:var(--ink);font-family:"Zen Kaku Gothic New",sans-serif}
+.res{display:grid;gap:4px}
+.res .r{display:grid;grid-template-columns:2.2em 2.2em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:15px}
+.res .r i{font-style:normal;height:22px;border-radius:4px;display:grid;place-items:center;font-weight:700;font-size:13px}
+.bars .r{display:grid;grid-template-columns:2.2em minmax(0,7.5em) minmax(0,1fr);gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.bar{height:20px;position:relative;background:color-mix(in srgb,var(--line) 60%,transparent);border-radius:4px;overflow:hidden}
+.bar s{position:absolute;inset:0 auto 0 0;background:var(--turf);text-decoration:none}
+.bar u{position:absolute;top:0;bottom:0;width:3px;background:var(--acc);text-decoration:none}
+.bar em{position:absolute;right:6px;top:0;font-style:normal;font-size:12px;line-height:20px}
+.note{font-size:13px;color:var(--sub);margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--sub);margin-bottom:8px}.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px;border-radius:2px;background:var(--turf)}.legend span.m::before{background:var(--acc);width:3px}
+@media (prefers-reduced-motion:reduce){.order div{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>{{H1}}</h1>
+<p id="sub">{{SUB}}</p>
+</div></header>
+<div class="stage">
+<canvas id="cv" aria-label="3Dのレース再生"></canvas>
+<div class="hud"><span id="phase">スタート前</span><b id="clock">0.0秒</b><span id="rem">残り {{DIST}}m</span></div>
+<div class="order" id="order" aria-live="off"></div>
+<p class="tvsub" id="sub-tv" hidden></p>
+</div>
+<div class="ctl">
+<button id="play" class="on">再生</button>
+<select id="speed" aria-label="再生速度"><option value="1" selected>等速</option><option value="2">2倍速</option><option value="4">4倍速</option><option value="8">8倍速</option></select>
+<button data-cam="tv" class="cam on">中継</button><button data-cam="follow" class="cam">追走</button><button data-cam="side" class="cam">真横</button><button data-cam="top" class="cam">俯瞰</button><button data-cam="free" class="cam">自由視点</button>
+<input id="seek" type="range" min="0" max="1000" value="0" aria-label="再生位置">
+<span class="t" id="tlabel">0.0 / 0.0秒</span>
+</div>
+<main>
+<section class="wide">
+<h2>シミュレーション全体の結果</h2>
+<div class="kpis" id="kpis"></div>
+<p class="note">各馬の能力・脚質・末脚・スタミナ・馬番を入力に、ペース、出遅れ、当日の調子、前が詰まったときの進路変更、コーナーで外を回るロスを乱数で再現しています。コース形状は近似です。予想の確率は、勝率が3連単モデルの予想に近づくよう調整しています。</p>
+</section>
+<section>
+<h2>この1本の着順</h2>
+<div class="res" id="res"></div>
+</section>
+<section>
+<h2>勝率：シミュレーションとモデル</h2>
+<div class="legend"><span>シミュレーション</span><span class="m">3連単モデル</span></div>
+<div class="bars" id="bars"></div>
+</section>
+<section>
+<h2>3着以内に入った割合</h2>
+<div class="bars" id="bars3"></div>
+</section>
+<section>
+<h2>よく出た3連単</h2>
+<table><thead><tr><th>順位</th><th>3連単</th><th>馬名</th><th class="n">出現率</th></tr></thead><tbody id="tri"></tbody></table>
+</section>
+</main>
+<script id="replay" type="application/json">/*REPLAY*/</script>
+<script id="summary" type="application/json">/*SUMMARY*/</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+{
+const RP = JSON.parse(document.getElementById('replay').textContent);
+const SM = JSON.parse(document.getElementById('summary').textContent);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = RP.course, R = C.R, L = C.straight, CURVE = Math.PI * R, P = 2 * CURVE + 2 * L, S0 = C.s0, RACE = C.race;
+// 枠の色（JRA: 1白 2黒 3赤 4青 5黄 6緑 7橙 8桃）
+const WAKU = [['#ffffff','#111'],['#1b1b1b','#fff'],['#e0262b','#fff'],['#1f5fd1','#fff'],['#f5d21b','#111'],['#1e9a4a','#fff'],['#f28a1a','#111'],['#f07fb0','#111']];
+const n = RP.horses.length;
+const wakuOf = um => { // 16頭: 1-2,3-4,...（8枠2頭ずつ）
+  const per = n <= 8 ? 1 : Math.ceil(n / 8), base = Math.floor(n / 8), extra = n % 8;
+  let u = 1; for (let w = 0; w < 8; w++) { const k = base + (w >= 8 - extra ? 1 : 0); if (um < u + k) return w; u += k; } return 7; };
+const names = Object.fromEntries(RP.horses.map(h => [h.umaban, h.name]));
+const fmt = x => x.toFixed(1) + '秒';
+const chip = um => { const [bg, fg] = WAKU[wakuOf(um)]; return `<i style="background:${bg};color:${fg};border:1px solid #888">${um}</i>`; };
+
+// ---------- summary panels ----------
+const hs = SM.horses.slice().sort((a, b) => b.win - a.win);
+const pct = x => (x * 100).toFixed(1) + '%';
+document.getElementById('kpis').innerHTML = [
+  ['シミュレーション回数', SM.n_races.toLocaleString('ja-JP') + '回'],
+  ['計算時間', SM.minutes + '分'],
+  ['勝ち時計（中央値）', `${Math.floor(SM.winner_time_median / 60)}分${(SM.winner_time_median % 60).toFixed(1)}秒`],
+  ['最も多かった3連単', SM.top_trifecta[0].combo + `（${pct(SM.top_trifecta[0].prob)}）`],
+].map(([k, v]) => `<div>${esc(k)}<b>${esc(v)}</b></div>`).join('');
+document.getElementById('res').innerHTML = RP.finish_order.map((um, i) => `<div class="r"><span>${i + 1}着</span>${chip(um)}<span>${esc(names[um])}</span><span>${i === 0 ? fmt(RP.finish_time[0]) : '+' + (RP.finish_time[i] - RP.finish_time[0]).toFixed(1)}</span></div>`).join('');
+const maxW = Math.max(...hs.map(h => Math.max(h.win, h.model_win)));
+document.getElementById('bars').innerHTML = hs.map(h => `<div class="r">${chip(h.umaban)}<span>${esc(h.name)}</span><div class="bar"><s style="width:${h.win / maxW * 100}%"></s><u style="left:${h.model_win / maxW * 100}%"></u><em>${pct(h.win)}</em></div></div>`).join('');
+const h3 = SM.horses.slice().sort((a, b) => b.top3 - a.top3);
+document.getElementById('bars3').innerHTML = h3.map(h => `<div class="r">${chip(h.umaban)}<span>${esc(h.name)}</span><div class="bar"><s style="width:${h.top3 * 100}%"></s><em>${pct(h.top3)}</em></div></div>`).join('');
+document.getElementById('tri').innerHTML = SM.top_trifecta.slice(0, 10).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.combo)}</td><td>${x.combo.split('-').map(u => esc(names[+u])).join('→')}</td><td class="n">${pct(x.prob)}</td></tr>`).join('');
+
+// ---------- course geometry ----------
+function pos(d, lane) {
+  let u = d - S0; u = ((u % P) + P) % P;
+  const r = R + lane;
+  if (u < CURVE) { const f = -Math.PI / 2 - (u / CURVE) * Math.PI; return [-L / 2 + r * Math.cos(f), r * Math.sin(f)]; }
+  u -= CURVE;
+  if (u < L) return [-L / 2 + u, r];
+  u -= L;
+  if (u < CURVE) { const f = Math.PI / 2 - (u / CURVE) * Math.PI; return [L / 2 + r * Math.cos(f), r * Math.sin(f)]; }
+  u -= CURVE;
+  return [L / 2 - u, -r];
+}
+
+// ---------- three.js scene ----------
+let glOK = !!window.THREE;
+if (glOK) { try { const t = document.createElement('canvas'); glOK = !!(t.getContext('webgl2') || t.getContext('webgl')); } catch (e) { glOK = false; } }
+if (!glOK) {
+  document.getElementById('phase').textContent = '3D表示を開けませんでした（この端末やブラウザで3D描画が使えない可能性があります）';
+  document.getElementById('clock').textContent = '—';
+  document.getElementById('rem').textContent = 'ページを再読み込みしてください';
+} else {
+const cv = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({canvas: cv, antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; };
+scene.background = canvasTex(2, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4f86c0'); g.addColorStop(0.55, '#9cc3e4'); g.addColorStop(1, '#e3ebee'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+scene.fog = new THREE.Fog('#cfdfe8', 350, 1500);
+const cam = new THREE.PerspectiveCamera(40, 1, 0.3, 4000);
+const controls = new THREE.OrbitControls(cam, cv);
+controls.enableDamping = true; controls.enabled = false;
+scene.add(new THREE.HemisphereLight('#eaf4ff', '#557a3a', 0.75));
+const sun = new THREE.DirectionalLight('#fff1d6', 0.95);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -45, right: 45, top: 45, bottom: -45, near: 10, far: 400});
+sun.shadow.bias = -0.0005; sun.shadow.camera.updateProjectionMatrix(); scene.add(sun); scene.add(sun.target);
+
+// 芝の質感（ノイズ＋刈り目の縞）
+const noisy = (x, w, h, base, amp, n) => { x.fillStyle = base; x.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const v = (Math.random() - 0.5) * amp; x.fillStyle = `rgba(${v > 0 ? '255,255,220' : '0,30,0'},${Math.abs(v)})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
+const turfTex = canvasTex(256, 256, (x, w, h) => { noisy(x, w, h, '#3f9a4b', 0.25, 9000); x.fillStyle = 'rgba(255,255,255,0.07)'; x.fillRect(0, 0, w / 2, h); });
+turfTex.wrapS = turfTex.wrapT = THREE.RepeatWrapping;
+const grassTex = canvasTex(256, 256, (x, w, h) => noisy(x, w, h, '#4c8a3a', 0.3, 9000));
+grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(120, 120);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(3200, 3200), new THREE.MeshLambertMaterial({map: grassTex}));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.receiveShadow = true; scene.add(ground);
+function ribbon(off0, off1, mat, y, uLen) {
+  const pts = [], uv = [], idx = [], N = 600;
+  for (let i = 0; i <= N; i++) {
+    const d = S0 + (i / N) * P; const a = pos(d, off0), b = pos(d, off1);
+    pts.push(a[0], y, a[1], b[0], y, b[1]); uv.push(i / N * P / uLen, 0, i / N * P / uLen, (off1 - off0) / uLen);
+    if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); return m;
+}
+ribbon(-1, 27, new THREE.MeshLambertMaterial({map: turfTex, side: THREE.DoubleSide}), 0.01, 12);     // 芝コース（12mごとの刈り目）
+ribbon(-70, -1, new THREE.MeshLambertMaterial({color: '#5f9a4a', side: THREE.DoubleSide}), 0.005, 50); // 内馬場
+ribbon(-9, -6, new THREE.MeshLambertMaterial({color: '#2f6a32', side: THREE.DoubleSide}), 0.4, 50);   // 内馬場の植え込み
+// 柵（支柱つき）
+function rail(off, h) {
+  const pts = [];
+  for (let i = 0; i <= 800; i++) { const p = pos(S0 + i / 800 * P, off); pts.push(new THREE.Vector3(p[0], h, p[1])); }
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 800, 0.1, 6, true), new THREE.MeshLambertMaterial({color: '#ffffff'}));
+  tube.castShadow = true; scene.add(tube);
+  const cnt = Math.floor(P / 4), post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.08, h, 0.08), new THREE.MeshLambertMaterial({color: '#f4f4f4'}), cnt);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < cnt; i++) { const p = pos(S0 + i * 4, off); m4.makeTranslation(p[0], h / 2, p[1]); post.setMatrixAt(i, m4); }
+  scene.add(post);
+}
+rail(-0.3, 1.0); rail(27.3, 1.2);
+
+// スタンドと観客（ゴールのある直線の外）
+const fin = pos(RACE, 0), SIDE = Math.sign(fin[1]) || 1, standX = fin[0] - 40 * Math.sign(fin[0] || 1);
+const sm = new THREE.MeshLambertMaterial({color: '#cfc9bb'});
+const crowdGeo = new THREE.BoxGeometry(0.45, 0.8, 0.45), crowdMat = new THREE.MeshLambertMaterial({color: '#ffffff'});
+const SW = 260, rows = 14, cols = 240, crowd = new THREE.InstancedMesh(crowdGeo, crowdMat, rows * cols);
+const m4 = new THREE.Matrix4(), col = new THREE.Color(), shirt = ['#2b2b2b', '#e8e8e8', '#3a5a8a', '#8a2b2b', '#c9b37a', '#4a4a4a', '#6d8f5a', '#d9d0c0'];
+let ci = 0;
+for (let r = 0; r < rows; r++) {
+  const z = SIDE * (R + 27 + 16 + r * 1.6), y = 1.2 + r * 1.1;
+  const step = new THREE.Mesh(new THREE.BoxGeometry(SW, 1.1, 1.6), sm); step.position.set(standX, y - 0.55, z); step.receiveShadow = true; scene.add(step);
+  for (let c = 0; c < cols; c++) {
+    if (Math.random() < 0.18) continue;
+    m4.makeTranslation(standX - SW / 2 + (c + 0.5) * SW / cols + (Math.random() - 0.5) * 0.3, y + 0.4, z + (Math.random() - 0.5) * 0.3);
+    crowd.setMatrixAt(ci, m4); crowd.setColorAt(ci, col.set(shirt[(Math.random() * shirt.length) | 0])); ci++;
+  }
+}
+crowd.count = ci; scene.add(crowd);
+const back = new THREE.Mesh(new THREE.BoxGeometry(SW, 26, 4), sm); back.position.set(standX, 13, SIDE * (R + 27 + 16 + rows * 1.6 + 2)); scene.add(back);
+const roof = new THREE.Mesh(new THREE.BoxGeometry(SW + 6, 1.2, rows * 1.6 + 12), new THREE.MeshLambertMaterial({color: '#e9ecef'}));
+roof.position.set(standX, 25, SIDE * (R + 27 + 14 + rows * 0.8)); roof.castShadow = true; scene.add(roof);
+for (let k = -4; k <= 4; k++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(0.6, 24, 0.6), sm); pl.position.set(standX + k * SW / 9, 12, SIDE * (R + 27 + 15)); scene.add(pl); }
+// 大型ビジョン（向こう正面の外）
+const vis = new THREE.Mesh(new THREE.BoxGeometry(60, 16, 1.5), new THREE.MeshLambertMaterial({color: '#20262b'}));
+vis.position.set(0, 14, -SIDE * (R + 27 + 40)); scene.add(vis);
+// 木立（外周）
+const trees = new THREE.InstancedMesh(new THREE.ConeGeometry(4, 12, 7), new THREE.MeshLambertMaterial({color: '#2e5a2a'}), 260);
+for (let i = 0; i < 260; i++) { const p = pos(S0 + i / 260 * P, 80 + Math.random() * 40); if (Math.abs(p[1]) > R + 60 && Math.sign(p[1]) === SIDE && Math.abs(p[0] - standX) < SW / 2 + 20) { m4.makeTranslation(0, -100, 0); } else m4.makeTranslation(p[0], 6, p[1]); trees.setMatrixAt(i, m4); }
+scene.add(trees);
+// ゴール板・ゴール線・残り距離の標識
+const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 7, 0.5), new THREE.MeshLambertMaterial({color: '#ffffff'}));
+const finIn = pos(RACE, -1.5); post.position.set(finIn[0], 3.5, finIn[1]); post.castShadow = true; scene.add(post);
+const board = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.25, 32), new THREE.MeshLambertMaterial({color: '#e0262b'}));
+board.rotation.x = Math.PI / 2; board.position.set(finIn[0], 7.2, finIn[1]); scene.add(board);
+const fl = pos(RACE, 13);
+const finLine = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 28), new THREE.MeshBasicMaterial({color: '#ffffff'}));
+finLine.rotation.x = -Math.PI / 2; finLine.position.set(fl[0], 0.03, fl[1]); scene.add(finLine);
+[1000, 800, 600, 400, 200].forEach(m => { const p = pos(RACE - m, -1.6); const s = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.6, 1.0), new THREE.MeshLambertMaterial({color: m === 200 ? '#e0262b' : '#ffffff'})); s.position.set(p[0], 1.3, p[1]); scene.add(s); });
+
+// ---------- horses（関節つきの馬と騎手） ----------
+function numTex(um) {
+  const [bg, fg] = WAKU[wakuOf(um)];
+  return canvasTex(128, 128, (x) => { x.fillStyle = bg; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#555'; x.lineWidth = 6; x.strokeRect(3, 3, 122, 122);
+    x.fillStyle = fg; x.font = 'bold 86px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(um, 64, 70); });
+}
+function clothTex(um) {
+  const [bg, fg] = WAKU[wakuOf(um)];
+  return canvasTex(256, 128, (x) => { x.fillStyle = '#f7f7f2'; x.fillRect(0, 0, 256, 128); x.fillStyle = bg === '#ffffff' ? '#111' : '#111';
+    x.font = 'bold 92px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(um, 128, 70); });
+}
+const COATS = ['#6b3f22', '#4a2a17', '#7d4a26', '#2b1a10', '#8a5530', '#5a341d', '#3a2414'];
+const SPH = new THREE.SphereGeometry(1, 18, 12), CYL = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 10);
+function part(parent, geo, mat, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.rotation.set(...r); m.scale.set(...s); m.castShadow = true; parent.add(m); return m;
+}
+function makeHorse(um, i) {
+  const g = new THREE.Group();
+  const coat = new THREE.MeshStandardMaterial({color: COATS[(um * 5 + i) % COATS.length], roughness: 0.5, metalness: 0.08});
+  const dark = new THREE.MeshStandardMaterial({color: '#140d08', roughness: 0.8});
+  const [wb] = WAKU[wakuOf(um)];
+  const silk = new THREE.MeshStandardMaterial({color: wb, roughness: 0.35, metalness: 0.1});
+  const trim = new THREE.MeshStandardMaterial({color: wb === '#1b1b1b' ? '#e0262b' : '#1b1b1b', roughness: 0.4});
+  const white = new THREE.MeshStandardMaterial({color: '#f2f2ee', roughness: 0.7});
+  const body = new THREE.Group(); body.position.y = 1.42; g.add(body);
+  part(body, SPH, coat, [0, 0, 0], [0, 0, 0], [1.0, 0.4, 0.34]);
+  part(body, SPH, coat, [0.6, 0.02, 0], [0, 0, 0], [0.5, 0.44, 0.36]);
+  part(body, SPH, coat, [-0.62, 0.05, 0], [0, 0, 0], [0.52, 0.45, 0.39]);
+  // 首・頭・たてがみ
+  const neck = new THREE.Group(); neck.position.set(0.88, 0.2, 0); neck.rotation.z = -1.0; body.add(neck);
+  part(neck, CYL(0.15, 0.27, 0.95), coat, [0, 0.45, 0]);
+  part(neck, new THREE.BoxGeometry(0.06, 0.9, 0.05), dark, [-0.16, 0.45, 0], [0, 0, 0.12]);
+  const head = new THREE.Group(); head.position.set(0, 0.9, 0); head.rotation.z = -1.15; neck.add(head);
+  part(head, CYL(0.08, 0.14, 0.62), coat, [0, 0.27, 0]);
+  part(head, new THREE.ConeGeometry(0.04, 0.16, 6), coat, [-0.1, 0.02, 0.07], [0, 0, 1.0]);
+  part(head, new THREE.ConeGeometry(0.04, 0.16, 6), coat, [-0.1, 0.02, -0.07], [0, 0, 1.0]);
+  part(head, new THREE.TorusGeometry(0.1, 0.012, 6, 12), dark, [0, 0.12, 0], [0, Math.PI / 2, 0]); // メンコ風のバンド
+  // 脚：股関節→膝→蹄
+  const legs = [];
+  for (const [x, z, front] of [[0.6, 0.16, 1], [0.6, -0.16, 1], [-0.68, 0.17, 0], [-0.68, -0.17, 0]]) {
+    const hip = new THREE.Group(); hip.position.set(x, -0.12, z); body.add(hip);
+    part(hip, CYL(0.075, front ? 0.11 : 0.15, 0.62), coat, [0, -0.31, 0]);
+    const knee = new THREE.Group(); knee.position.set(0, -0.62, 0); hip.add(knee);
+    part(knee, CYL(0.045, 0.06, 0.55), coat, [0, -0.27, 0]);
+    part(knee, CYL(0.07, 0.065, 0.08), dark, [0, -0.58, 0]);
+    legs.push({hip, knee, front});
+  }
+  // 尾
+  const tail = new THREE.Group(); tail.position.set(-1.1, 0.15, 0); tail.rotation.z = 2.4; body.add(tail);
+  part(tail, CYL(0.02, 0.09, 0.75), dark, [0, 0.37, 0]);
+  // 馬番のゼッケン・鞍
+  const cloth = clothTex(um), cm = new THREE.MeshStandardMaterial({map: cloth, roughness: 0.8});
+  part(body, new THREE.BoxGeometry(0.62, 0.36, 0.73), [white, white, white, white, cm, cm], [0.05, 0.2, 0]);
+  // 騎手（前傾した姿勢）
+  const jk = new THREE.Group(); jk.position.set(0.18, 0.5, 0); body.add(jk);
+  for (const z of [0.15, -0.15]) {
+    part(jk, CYL(0.06, 0.07, 0.42), white, [-0.02, 0.06, z], [0, 0, -0.9]);     // 太もも
+    part(jk, CYL(0.05, 0.05, 0.36), white, [0.06, -0.12, z], [0, 0, 0.5]);      // すね
+    part(jk, new THREE.BoxGeometry(0.16, 0.06, 0.08), dark, [0.12, -0.28, z]);  // ブーツ
+  }
+  const torso = new THREE.Group(); torso.position.set(-0.08, 0.28, 0); torso.rotation.z = -0.25; jk.add(torso);
+  part(torso, new THREE.BoxGeometry(0.5, 0.24, 0.32), silk, [0.22, 0, 0]);
+  part(torso, new THREE.BoxGeometry(0.52, 0.05, 0.33), trim, [0.22, 0.1, 0]);
+  part(torso, SPH, new THREE.MeshStandardMaterial({color: '#e5c3a0', roughness: 0.7}), [0.56, 0.1, 0], [0, 0, 0], [0.1, 0.1, 0.1]);
+  part(torso, new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), silk, [0.57, 0.14, 0], [0, 0, -0.3], [0.115, 0.11, 0.115]); // 帽子（枠の色）
+  part(torso, new THREE.BoxGeometry(0.1, 0.02, 0.12), silk, [0.68, 0.12, 0]);
+  const arms = [];
+  for (const z of [0.18, -0.18]) {
+    const sh = new THREE.Group(); sh.position.set(0.42, 0.06, z); sh.rotation.z = 2.2; torso.add(sh);
+    part(sh, CYL(0.045, 0.05, 0.42), silk, [0, 0.2, 0]);
+    arms.push(sh);
+  }
+  const tag = new THREE.Sprite(new THREE.SpriteMaterial({map: numTex(um), depthTest: false, transparent: true, opacity: 0.92}));
+  tag.scale.set(0.9, 0.9, 1); tag.position.set(0, 3.4, 0); g.add(tag);
+  g.scale.setScalar(1.0); scene.add(g);
+  return {g, body, neck, head, legs, tail, arms, torso, tag, phase: Math.random(), um};
+}
+const horses = RP.horses.map((h, i) => makeHorse(h.umaban, i));
+// 襲歩（ギャロップ）の脚の位相：左後→右後→左前→右前
+const OFF = [0.5, 0.42, 0.0, 0.08];
+function animateHorse(h, v, dt, late) {
+  const f = v / 6.8; // 1完歩 約6.8m
+  h.phase = (h.phase + dt * f) % 1;
+  const s = h.phase * Math.PI * 2, amp = Math.min(1, v / 14);
+  h.legs.forEach((L, j) => {
+    const a = s + OFF[j] * Math.PI * 2;
+    if (L.front) { L.hip.rotation.z = amp * (0.15 + 0.55 * Math.sin(a)); L.knee.rotation.z = -amp * 1.25 * Math.max(0, Math.cos(a)); }
+    else { L.hip.rotation.z = amp * (-0.12 + 0.5 * Math.sin(a)); L.knee.rotation.z = amp * 0.9 * Math.max(0, Math.cos(a + 0.4)); }
+  });
+  h.body.position.y = 1.42 + amp * 0.07 * Math.cos(s);
+  h.body.rotation.z = amp * 0.05 * Math.sin(s);
+  h.neck.rotation.z = -1.0 + amp * 0.13 * Math.sin(s + 1.2);
+  h.tail.rotation.z = 2.4 - amp * 0.5 + 0.08 * Math.sin(s * 2);
+  h.torso.position.y = 0.28 - amp * 0.03 * Math.cos(s);
+  const push = late ? 0.5 * Math.sin(s) : 0.08 * Math.sin(s); // 直線では手綱をしごく
+  h.arms.forEach(a => a.rotation.z = 2.2 + push);
+}
+
+// ---------- 実況字幕（再生位置から求めるので、シークしても合う） ----------
+const F = RP.frames, T0 = F[0][0], T1 = F[F.length - 1][0];
+const nm = k => names[RP.horses[k].umaban];
+const events = [];
+{
+  let prevLead = -1, lastLeadT = -99, done = new Set();
+  const marks = C.phases.slice(1, -1).map(([e, label]) => [e, label]);
+  F.forEach(([tt, d]) => {
+    const ord = d.map((x, k) => [x, k]).sort((a, b) => b[0] - a[0]), lead = ord[0][0], k1 = ord[0][1], k2 = ord[1][1], k3 = ord[2][1];
+    if (!done.has('start') && lead > 5) { done.add('start'); events.push([tt, 'スタートしました！']); }
+    if (!done.has('early') && lead > 250) { done.add('early'); events.push([tt, `先手を取ったのは${nm(k1)}、2番手に${nm(k2)}、${nm(k3)}が続きます`]); }
+    marks.forEach(([e, label], m) => {
+      if (!done.has('m' + m) && lead >= e && e > 300 && e < RACE - 350) { done.add('m' + m);
+        events.push([tt, `${C.phases[m + 2] ? C.phases[m + 2][1] : label}へ。先頭は${nm(k1)}、${nm(k2)}、${nm(k3)}。最後方は${nm(ord[ord.length - 1][1])}`]); }
+    });
+    if (prevLead >= 0 && k1 !== prevLead && lead > 300 && lead < RACE && tt - lastLeadT > 8) { events.push([tt, `${nm(k1)}が先頭に立った！`]); lastLeadT = tt; }
+    if (k1 !== prevLead) prevLead = k1;
+    if (!done.has('400') && lead >= RACE - 400) { done.add('400'); events.push([tt, `残り400、${nm(k1)}が先頭！ ${nm(k2)}も迫る！`]); }
+    if (!done.has('200') && lead >= RACE - 200) { done.add('200'); events.push([tt, `残り200！ ${nm(k1)}か、${nm(k2)}か！`]); }
+    if (!done.has('fin') && lead >= RACE) { done.add('fin'); events.push([tt, `${nm(k1)}、ゴールイン！`]); }
+  });
+  events.sort((a, b) => a[0] - b[0]);
+}
+const subEl = document.getElementById('sub-tv');
+function subtitle(tt) {
+  let e = null; for (const x of events) { if (x[0] <= tt) e = x; else break; }
+  const txt = e && tt - e[0] < 7 ? e[1] : '';
+  if (subEl.textContent !== txt) { subEl.textContent = txt; subEl.hidden = !txt; }
+}
+
+// ---------- playback ----------
+let t = T0, playing = true, speed = 1, camMode = 'tv', last = performance.now(), shotKey = '';
+function sample(tt) {
+  let i = Math.max(0, Math.min(F.length - 2, Math.floor((tt - T0) / (F[1][0] - F[0][0]))));
+  const a = F[i], b = F[i + 1], f = Math.max(0, Math.min(1, (tt - a[0]) / (b[0] - a[0])));
+  return {d: a[1].map((x, k) => x + (b[1][k] - x) * f), l: a[2].map((x, k) => x + (b[2][k] - x) * f)};
+}
+const orderEl = document.getElementById('order');
+function phaseOf(lead) {
+  for (const [end, label] of C.phases) if (lead < end) return label;
+  return 'ゴール';
+}
+const curveAt = d => C.segs.some(([a, b, k]) => k === 'C' && d >= a && d < b);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// テレビ中継風のカメラ：場面ごとにカットを切り替える
+function tvShot(lead, mid) {
+  if (lead >= RACE + 5) { const p = pos(RACE - 25, 34); return ['after', V3(p[0], 7, p[1]), V3(fin[0], 1.5, fin[1]), 30]; }
+  if (lead > RACE - 330 && !curveAt(lead)) {
+    if (lead > RACE - 110) { const p = pos(RACE + 2, 36); const q = pos(mid, 8); return ['finish', V3(p[0], 5, p[1]), V3(q[0], 1.6, q[1]), 26]; }
+    const p = pos(lead + 95, 7); const q = pos(mid - 6, 8); return ['head', V3(p[0], 6.5, p[1]), V3(q[0], 1.6, q[1]), 22];
+  }
+  if (lead < 60) { const p = pos(mid + 22, 40); const q = pos(mid, 6); return ['start', V3(p[0], 13, p[1]), V3(q[0], 1, q[1]), 38]; }
+  if (curveAt(mid)) { const p = pos(mid + 25, -55); const q = pos(mid - 6, 8); return ['curve', V3(p[0], 34, p[1]), V3(q[0], 1, q[1]), 34]; }
+  const p = pos(mid + 4, 62); const q = pos(mid - 4, 8); return ['side', V3(p[0], 13, p[1]), V3(q[0], 1.4, q[1]), 30];
+}
+let lastOrder = '';
+const look = V3(0, 0, 0);
+function update(dt) {
+  const s = sample(t), s2 = sample(t + 0.25);
+  let lead = 0;
+  horses.forEach((h, k) => {
+    const d = s.d[k], l = s.l[k];
+    const p = pos(d, l), q = pos(d + 1.5, l);
+    h.g.position.set(p[0], 0, p[1]);
+    h.g.rotation.y = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
+    const v = d > 0.3 ? Math.max(0, (s2.d[k] - d) / 0.25) : 0;
+    animateHorse(h, v, dt, d > RACE - 420 && d < RACE + 20);
+    const far = camMode === 'top' || camMode === 'free';
+    h.tag.visible = far || camMode === 'side' || camMode === 'follow' || camMode === 'tv';
+    const big = camMode === 'top' ? 26 : far ? 2.2 : 0.9; h.tag.scale.set(big, big, 1); h.tag.position.y = camMode === 'top' ? 10 : 3.3;
+    if (d > lead) lead = d;
+  });
+  const ord = s.d.map((d, k) => [d, k]).sort((a, b) => b[0] - a[0]);
+  const key = ord.map(o => o[1]).join(',');
+  if (key !== lastOrder) {
+    lastOrder = key;
+    orderEl.innerHTML = ord.map(([d, k], r) => `<div>${r + 1}. ${chip(RP.horses[k].umaban)}<span>${esc(RP.horses[k].name)}</span></div>`).join('');
+  }
+  document.getElementById('clock').textContent = fmt(Math.max(0, t));
+  document.getElementById('rem').textContent = lead >= RACE ? '決着' : `残り ${Math.max(0, Math.round(RACE - lead))}m`;
+  document.getElementById('phase').textContent = phaseOf(lead);
+  document.getElementById('seek').value = Math.round((t - T0) / (T1 - T0) * 1000);
+  document.getElementById('tlabel').textContent = `${fmt(Math.max(0, t))} / ${fmt(T1)}`;
+  subtitle(t);
+  const mid = ord.slice(0, 6).reduce((a, [d]) => a + d, 0) / 6;
+  // 影を作る光は馬群の上を追う
+  const pc = pos(mid, 10); sun.position.set(pc[0] - 60, 140, pc[1] + 50); sun.target.position.set(pc[0], 0, pc[1]);
+  let fov = 40;
+  if (camMode === 'tv') {
+    const [k, cp, lp, f] = tvShot(lead, mid); fov = f;
+    if (k !== shotKey) { shotKey = k; cam.position.copy(cp); look.copy(lp); } else { cam.position.lerp(cp, 0.12); look.lerp(lp, 0.2); }
+    cam.lookAt(look);
+  } else if (camMode === 'follow') {
+    const c2 = pos(mid + 25, 6), b = pos(mid - 34, 14);
+    cam.position.lerp(V3(b[0], 14, b[1]), 0.08); cam.lookAt(V3(c2[0], 1.5, c2[1])); fov = 45;
+  } else if (camMode === 'side') {
+    const o = pos(mid, 50), c = pos(mid, 8);
+    cam.position.lerp(V3(o[0], 8, o[1]), 0.08); cam.lookAt(V3(c[0], 1.5, c[1])); fov = 32;
+  } else if (camMode === 'top') {
+    cam.position.lerp(V3(0, 620, 260), 0.05); cam.lookAt(0, 0, 0); fov = 45;
+  } else { controls.update(); fov = 45; }
+  if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * (camMode === 'tv' ? 1 : 0.1); cam.updateProjectionMatrix(); }
+}
+function resize() { const w = cv.clientWidth, h = cv.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(cv);
+cam.position.set(0, 300, 400); cam.lookAt(0, 0, 0);
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { t += dt * speed; if (t >= T1) { t = T1; setPlay(false); } }
+  update(playing ? dt * speed : 0);
+  renderer.render(scene, cam);
+  requestAnimationFrame(loop);
+}
+function setPlay(v) { playing = v; const b = document.getElementById('play'); b.textContent = v ? '一時停止' : (t >= T1 ? 'もう一度' : '再生'); b.classList.toggle('on', !v); }
+document.getElementById('play').addEventListener('click', () => { if (t >= T1) t = T0; setPlay(!playing); });
+document.getElementById('speed').addEventListener('change', e => speed = +e.target.value);
+document.getElementById('seek').addEventListener('input', e => { t = T0 + (+e.target.value / 1000) * (T1 - T0); shotKey = ''; });
+document.querySelectorAll('.cam').forEach(b => b.addEventListener('click', () => {
+  camMode = b.dataset.cam; shotKey = ''; document.querySelectorAll('.cam').forEach(x => x.classList.toggle('on', x === b));
+  controls.enabled = camMode === 'free';
+  if (camMode === 'free') { const s = sample(t); const k = s.d.indexOf(Math.max(...s.d)); const p = pos(s.d[k], 6); controls.target.set(p[0], 0, p[1]); cam.position.set(p[0] + 30, 20, p[1] + 30); }
+}));
+const rq = new URLSearchParams(location.search).get('t'); if (rq) t = Math.min(T1, +rq);
+setPlay(true);
+requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>

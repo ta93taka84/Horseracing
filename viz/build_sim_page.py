@@ -20,8 +20,10 @@ RACES = {
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--race", default="arima", choices=RACES)
-r = RACES[ap.parse_args().race]
-tpl = (ROOT / "viz" / "arima_sim_template.html").read_text(encoding="utf-8")
+ap.add_argument("--v2", action="store_true", help="関節つきの馬・中継カメラ・実況字幕の描画（viz/sim_template_v2.html）を使う")
+args = ap.parse_args()
+r = RACES[args.race]
+tpl = (ROOT / "viz" / ("sim_template_v2.html" if args.v2 else "arima_sim_template.html")).read_text(encoding="utf-8")
 rep = json.loads((ROOT / "reports" / f"{r['prefix']}race_sim_replay.json").read_text(encoding="utf-8"))
 summ = json.loads((ROOT / "reports" / f"{r['prefix']}race_sim_summary.json").read_text(encoding="utf-8"))
 c = rep["course"]
@@ -39,9 +41,9 @@ enc = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace
 page = (tpl.replace("/*REPLAY*/", enc(rep)).replace("/*SUMMARY*/", enc(summ))
         .replace("{{TITLE}}", H.escape(r["title"])).replace("{{DESC}}", H.escape(desc)).replace("{{H1}}", H.escape(r["h1"]))
         .replace("{{SUB}}", H.escape(f"{r['where']}・{n}頭。シミュレーションで最も典型的だった1本を再生します")).replace("{{DIST}}", str(dist)))
-out = ROOT / "viz" / r["out"]
+out = ROOT / "viz" / (r["out"] + ("_v2" if args.v2 else ""))
 (out / "lib").mkdir(parents=True, exist_ok=True)
-if r["out"] != "site":
+if out.name != "site":
     for f in (ROOT / "viz" / "site" / "lib").iterdir():
         shutil.copy(f, out / "lib" / f.name)
 (out / "index.html").write_text(page, encoding="utf-8")
