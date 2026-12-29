@@ -4,6 +4,7 @@
 人気あり版: 確率上位15点 ＋ 穴5点（モデル上位100通りの中で確率×オッズの高い順、上位5頭だけの組み合わせは除く）
 人気なし版: 確率上位20点（人気・オッズは使わない）
 共通版    : 両方の版に共通の買い目 ＋ 両版の平均確率の高い順で20点まで
+混合版    : （人気あり版と人気なし版の平均確率）と（3連単オッズから逆算した確率）を半々で混ぜ、高い順に20点
 人気あり版と共通版は「7番人気以下が2頭以上入る組み合わせ」を除く。
 """
 import argparse
@@ -40,7 +41,17 @@ core = set(t_pop["combo"]) & set(t_np["combo"])
 c = u[u["combo"].isin(core)].sort_values("平均", ascending=False).assign(区分="共通")
 t_core = pd.concat([c, u[~u["combo"].isin(core)].sort_values("平均", ascending=False).head(20 - len(c)).assign(区分="追加")])
 
-for name, t, pc in (("pop", t_pop, "prob"), ("nopop", t_np, "prob"), ("core", t_core, "平均")):
+m = u.copy()
+m["市場"] = (1 / m["odds"]).fillna(0)
+m["市場"] /= (1 / odds["odds"]).sum()  # 合計1にそろえる
+m["混合"] = 0.5 * m["平均"] + 0.5 * m["市場"]
+t_mix = m.sort_values("混合", ascending=False).head(20).assign(区分="混合")
+horse_mix = {}
+for c, pv in zip(m["combo"], m["混合"]):
+    horse_mix[int(c.split("-")[0])] = horse_mix.get(int(c.split("-")[0]), 0) + pv
+print("混合版の勝率:", {k: round(v, 3) for k, v in sorted(horse_mix.items(), key=lambda x: -x[1])[:8]})
+
+for name, t, pc in (("pop", t_pop, "prob"), ("nopop", t_np, "prob"), ("core", t_core, "平均"), ("mix", t_mix, "混合")):
     t.to_csv(REP / f"{a.prefix}tickets_{name}.csv", index=False)
     print(f"=== {name}: モデル確率 {t[pc].sum():.3f}  市場の見込み {(0.72 / t["odds"]).sum():.3f}")
     print(" ".join(f"{r.combo}({r.odds:g})" for r in t.itertuples()))
