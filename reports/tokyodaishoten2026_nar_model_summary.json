@@ -1,0 +1,16 @@
+{
+ "nopop": {
+  "val_races": 368,
+  "val_top1": 0.2717,
+  "fav_top1": 0.4158,
+  "scale": 0.945,
+  "iters": 200
+ },
+ "pop": {
+  "val_races": 368,
+  "val_top1": 0.4022,
+  "fav_top1": 0.4158,
+  "scale": 1.019,
+  "iters": 100
+ }
+}
